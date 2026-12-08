@@ -1,0 +1,73 @@
+# llama-prefix-cache
+
+Persistent, restart-safe prefix caching for **stock** [`llama.cpp`](https://github.com/ggml-org/llama.cpp)
+servers.
+
+Agentic clients re-send the same large block of tool definitions and system prompt on every
+turn. On a laptop GPU that block is the dominant cost of the first token — and it is paid
+again after every restart. `llama-prefix-cache` sits in front of `llama-server`, stores the
+expensive state on disk, and puts it back before the model starts working.
+
+No patches, no forks, no custom `llama.cpp` build.
+
+> Status: early scaffold. The CLI and project layout are stable; the cache engine is next.
+
+## Why
+
+- `llama-server` keeps a prefix cache **in RAM** and only for a live slot.
+- It can save/restore a slot to disk, but nothing drives it: no LRU, no session keying, no
+  restore on boot, no warming.
+- Hybrid / recurrent models cannot rewind state, so a wrong or missing restore means a full
+  re-prefill — tens of seconds on constrained hardware.
+
+## Requirements
+
+- Python 3.10+
+- A recent stock `llama-server` started with `--slot-save-path`
+- Its `/slots` save/restore endpoints available
+
+## Install
+
+Once published:
+
+```sh
+uv tool install llama-prefix-cache
+# or add it to a project
+uv add llama-prefix-cache
+```
+
+Until then, run it from a checkout:
+
+```sh
+uv sync
+uv run llama-prefix-cache --help
+```
+
+## Usage (planned)
+
+```sh
+llama-prefix-cache serve --upstream http://127.0.0.1:8081 --cache-dir ./cache
+llama-prefix-cache status
+llama-prefix-cache warm
+llama-prefix-cache prune --dry-run
+```
+
+## Design principles
+
+- **Stock only.** Only public `llama-server` HTTP endpoints; no source patches.
+- **Exact tokens, not guesses.** Cache keys are token sequences, not normalized text.
+- **Fail loud.** A state that does not match should cold-prefill and say so, never return
+  silently wrong output.
+- **Bounded disk.** Explicit budget, LRU eviction, orphan cleanup.
+- **Zero config first.** Per-client adapters are opt-in, not required.
+
+## Layout
+
+```
+src/llama_prefix_cache/
+  cli.py          command-line entry point
+```
+
+## License
+
+TBD.
