@@ -1,8 +1,4 @@
-"""Command-line interface for llama-prefix-cache.
-
-The commands are intentionally stubbed for now; the package scaffold exists so
-the entry point and install path are stable before implementation lands.
-"""
+"""Command-line entry point for llama-prefix-cache."""
 
 from __future__ import annotations
 
@@ -24,11 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="llama-prefix-cache",
         description="Persistent, restart-safe prefix caching for stock llama.cpp.",
     )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"%(prog)s {__version__}",
-    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
     for name, help_text in COMMANDS.items():
         subparsers.add_parser(name, help=help_text)

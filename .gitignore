@@ -1,5 +1,6 @@
-# Local research notes — not part of the package
+# Local notes — not part of the package
 KNOWLEDGE.md
+log.md
 
 # Python
 __pycache__/
@@ -9,6 +10,11 @@ venv/
 *.egg-info/
 dist/
 build/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # OS
 .DS_Store
