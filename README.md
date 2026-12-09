@@ -61,11 +61,26 @@ llama-prefix-cache prune --dry-run
 - **Bounded disk.** Explicit budget, LRU eviction, orphan cleanup.
 - **Zero config first.** Per-client adapters are opt-in, not required.
 
+## Development
+
+The toolchain is the Astral stack: `uv` for environments, `ruff` for linting and
+formatting, `ty` for type checking. All three are dev-only dependencies.
+
+```sh
+uv sync          # create the environment and install dev tools
+make check       # ruff check + ty check
+make format      # ruff format + autofix
+make lint        # ruff check only
+make typecheck   # ty check only
+```
+
 ## Layout
 
 ```
 src/llama_prefix_cache/
   cli.py          command-line entry point
+  proxy.py        streaming proxy seam
+  interceptor.py  incoming/outgoing traffic seams
 ```
 
 ## License
