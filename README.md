@@ -10,7 +10,7 @@ expensive state on disk, and puts it back before the model starts working.
 
 No patches, no forks, no custom `llama.cpp` build.
 
-> Status: early scaffold. The CLI and project layout are stable; the cache engine is next.
+> Status: the streaming pass-through proxy works. Save/restore and the cache engine are next.
 
 ## Why
 
@@ -43,10 +43,15 @@ uv sync
 uv run llama-prefix-cache --help
 ```
 
-## Usage (planned)
+## Usage
 
 ```sh
-llama-prefix-cache serve --upstream http://127.0.0.1:8081 --cache-dir ./cache
+llama-prefix-cache serve --upstream http://127.0.0.1:8081 --port 8080
+```
+
+Planned:
+
+```sh
 llama-prefix-cache status
 llama-prefix-cache warm
 llama-prefix-cache prune --dry-run
@@ -79,8 +84,9 @@ make typecheck   # ty check only
 ```
 src/llama_prefix_cache/
   cli.py          command-line entry point
-  proxy.py        streaming proxy seam
+  proxy.py        streaming pass-through proxy
   interceptor.py  incoming/outgoing traffic seams
+  engine.py       inference backend seam
 ```
 
 ## License
