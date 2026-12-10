@@ -1,8 +1,6 @@
-# Local notes — not part of the package
 KNOWLEDGE.md
 log.md
 
-# Python
 __pycache__/
 *.py[cod]
 .venv/
@@ -16,6 +14,5 @@ build/
 .coverage
 htmlcov/
 
-# OS
 .DS_Store
 Thumbs.db
