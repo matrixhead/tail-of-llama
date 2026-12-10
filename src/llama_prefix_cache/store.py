@@ -59,9 +59,7 @@ class RungStore(Store):
         """Open a store in the directory ``path``.
 
         ``rung_enabled`` chooses between the shared-rung tree and the plain
-        slot-file dump. It is a property of the store on disk, not of a call:
-        a directory written one way is refused when opened the other way,
-        since chunks and slot files cannot be told apart by inspection.
+        slot-file dump.
         """
         super().__init__(path)
 
