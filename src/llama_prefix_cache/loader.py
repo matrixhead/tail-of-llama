@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+import warnings
+from importlib.metadata import entry_points
+from typing import Any
+
+from llama_prefix_cache.client import Client
+from llama_prefix_cache.store import Store
+
+KINDS: dict[str, type] = {
+    "llama_prefix_cache.clients": Client,
+    "llama_prefix_cache.stores": Store,
+}
+
+
+def discover() -> dict[str, type]:
+    found: dict[str, type] = {}
+    for group, base in KINDS.items():
+        for ep in entry_points(group=group):
+            try:
+                found[ep.name] = _check(ep.name, ep.load(), base)
+            except Exception as exc:
+                warnings.warn(f"skipping {ep.name!r}: {exc}", stacklevel=2)
+    return found
+
+
+def load(name: str) -> type:
+    try:
+        return discover()[name]
+    except KeyError:
+        raise LookupError(f"unknown plugin {name!r}") from None
+
+
+def _check(name: str, obj: Any, base: type) -> type:
+    if not isinstance(obj, type) or not issubclass(obj, base):
+        raise TypeError(f"{name!r} is not a {base.__name__}")
+    return obj
