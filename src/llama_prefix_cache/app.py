@@ -42,4 +42,4 @@ class App:
         return app
 
     def run(self) -> None:
-        raise NotImplementedError
+        self.proxy.run()
