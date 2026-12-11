@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from . import __version__
-from .proxy import Proxy
+from .app import App, Config
 
 COMMANDS = {
     "serve": "run the proxy in front of llama-server",
@@ -35,6 +36,9 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument(
                 "--port", type=int, default=8080, help="listen port (default: %(default)s)"
             )
+            command.add_argument("--store", action="append", default=[], help="store plugin name")
+            command.add_argument("--client", action="append", default=[], help="client plugin name")
+            command.add_argument("--path", type=Path, help="store directory")
     return parser
 
 
@@ -45,7 +49,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
     if args.command == "serve":
-        Proxy(args.upstream, args.host, args.port).run()
+        config = Config(
+            upstream=args.upstream,
+            host=args.host,
+            port=args.port,
+            stores=args.store,
+            clients=args.client,
+            path=args.path,
+        )
+        App.build(config).run()
         return 0
     print(f"{args.command}: not implemented yet", file=sys.stderr)
     return 1
