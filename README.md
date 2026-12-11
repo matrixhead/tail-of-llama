@@ -84,8 +84,8 @@ make typecheck   # ty check only
 ```
 src/llama_prefix_cache/
   cli.py          command-line entry point
+  app.py          plugin wiring
   proxy.py        streaming pass-through proxy
-  interceptor.py  incoming/outgoing traffic seams
   engine.py       inference backend seam
 ```
 
