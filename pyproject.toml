@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "mhead", email = "mtrxhead@protonmail.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = ["llama.cpp", "llama-server", "kv-cache", "prefix-cache", "local-llm"]
 dependencies = [
     "aiohttp>=3.14.5",
@@ -27,7 +27,7 @@ dev = [
 
 [tool.ruff]
 src = ["src"]
-target-version = "py310"
+target-version = "py311"
 line-length = 100
 extend-exclude = ["dist", "built-in-plugins"]
 
@@ -42,7 +42,7 @@ known-first-party = ["llama_prefix_cache"]
 docstring-code-format = true
 
 [tool.ty.environment]
-python-version = "3.10"
+python-version = "3.11"
 
 [tool.ty.src]
 include = ["src"]

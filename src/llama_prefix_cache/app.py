@@ -51,17 +51,10 @@ class App:
             asyncio.run(self._run())
 
     async def _run(self) -> None:
-        tasks = {
-            asyncio.create_task(self.proxy.serve()),
-            asyncio.create_task(self.engine.start()),
-        }
-        try:
-            while tasks:
-                done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-                for task in done:
-                    tasks.discard(task)
-                    task.result()
-        finally:
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+        async with asyncio.TaskGroup() as tg:
+            tg.create_task(self.proxy.serve())
+            tg.create_task(self.engine.start())
+            tg.create_task(self._background())
+
+    async def _background(self) -> None:
+        await asyncio.Event().wait()

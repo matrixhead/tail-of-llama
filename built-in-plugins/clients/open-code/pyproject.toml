@@ -2,7 +2,7 @@
 name = "open-code"
 version = "0.1.0"
 description = "OpenCode client plugin for llama-prefix-cache."
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [project.entry-points."llama_prefix_cache.clients"]
 open-code = "open_code:OpenCodeClient"

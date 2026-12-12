@@ -22,7 +22,7 @@ No patches, no forks, no custom `llama.cpp` build.
 
 ## Requirements
 
-- Python 3.10+
+- Python 3.11+
 - A recent stock `llama-server` started with `--slot-save-path`
 - Its `/slots` save/restore endpoints available
 
