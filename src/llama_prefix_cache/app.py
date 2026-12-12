@@ -9,6 +9,7 @@ from .client import Client
 from .engine import Engine, LlamaEngine
 from .interceptor import Interceptor
 from .loader import load
+from .message import InterceptorMessage, ProxyMessage
 from .proxy import Proxy
 from .store import Store
 
@@ -24,7 +25,6 @@ class Config:
 
 
 class App:
-    inbox: asyncio.Queue[object]
     stores: dict[str, Store]
     clients: dict[str, Client]
     engine: Engine
@@ -39,14 +39,16 @@ class App:
             if path is None:
                 raise ValueError("--store requires --path")
             stores = {name: load(name)(path) for name in config.stores}
-        inbox: asyncio.Queue[object] = asyncio.Queue()
+        # --- queues ---
+        to_interceptor: asyncio.Queue[ProxyMessage] = asyncio.Queue()
+        to_engine: asyncio.Queue[InterceptorMessage] = asyncio.Queue()
+        # ---
         app = cls()
-        app.inbox = inbox
         app.stores = stores
         app.clients = {name: load(name)() for name in config.clients}
-        app.engine = LlamaEngine(inbox)
-        app.proxy = Proxy(config.upstream, config.host, config.port)
-        app.interceptor = Interceptor()
+        app.engine = LlamaEngine(to_engine)
+        app.proxy = Proxy(config.upstream, config.host, config.port, to_interceptor)
+        app.interceptor = Interceptor(to_interceptor, to_engine)
         return app
 
     def run(self) -> None:

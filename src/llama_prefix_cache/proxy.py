@@ -2,34 +2,29 @@ from __future__ import annotations
 
 import asyncio
 
-from aiohttp import ClientSession, web
+from aiohttp import web
+
+from .message import ProxyMessage
 
 
 class Proxy:
-    def __init__(self, upstream: str, host: str, port: int) -> None:
+    def __init__(
+        self,
+        upstream: str,
+        host: str,
+        port: int,
+        sink: asyncio.Queue[ProxyMessage],
+    ) -> None:
         self.upstream = upstream.rstrip("/")
         self.host = host
         self.port = port
+        self.sink = sink
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        skip = {"connection", "content-length", "host", "transfer-encoding"}
-        async with (
-            ClientSession(auto_decompress=False) as session,
-            session.request(
-                request.method,
-                f"{self.upstream}{request.path_qs}",
-                headers={k: v for k, v in request.headers.items() if k.lower() not in skip},
-                data=await request.read(),
-            ) as upstream,
-        ):
-            response = web.StreamResponse(
-                status=upstream.status,
-                headers={k: v for k, v in upstream.headers.items() if k.lower() not in skip},
-            )
-            await response.prepare(request)
-            async for chunk in upstream.content.iter_any():
-                await response.write(chunk)
-            return response
+        message = ProxyMessage(request, asyncio.get_running_loop().create_future())
+        await self.sink.put(message)
+        await message.done
+        return web.Response()
 
     async def serve(self) -> None:
         app = web.Application()
