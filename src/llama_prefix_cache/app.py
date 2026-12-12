@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .client import Client
 from .engine import Engine, LlamaEngine
+from .interceptor import Interceptor
 from .loader import load
 from .proxy import Proxy
 from .store import Store
@@ -28,6 +29,7 @@ class App:
     clients: dict[str, Client]
     engine: Engine
     proxy: Proxy
+    interceptor: Interceptor
 
     @classmethod
     def build(cls, config: Config) -> App:
@@ -44,6 +46,7 @@ class App:
         app.clients = {name: load(name)() for name in config.clients}
         app.engine = LlamaEngine(inbox)
         app.proxy = Proxy(config.upstream, config.host, config.port)
+        app.interceptor = Interceptor()
         return app
 
     def run(self) -> None:
@@ -54,6 +57,7 @@ class App:
         async with asyncio.TaskGroup() as tg:
             tg.create_task(self.proxy.serve())
             tg.create_task(self.engine.start())
+            tg.create_task(self.interceptor.start())
             tg.create_task(self._background())
 
     async def _background(self) -> None:
