@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 from aiohttp import ClientSession, web
 
 
@@ -29,7 +31,14 @@ class Proxy:
                 await response.write(chunk)
             return response
 
-    def run(self) -> None:
+    async def serve(self) -> None:
         app = web.Application()
         app.router.add_route("*", "/{tail:.*}", self.handle)
-        web.run_app(app, host=self.host, port=self.port)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, self.host, self.port)
+        await site.start()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            await runner.cleanup()
