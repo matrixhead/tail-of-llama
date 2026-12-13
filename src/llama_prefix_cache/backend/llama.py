@@ -51,6 +51,22 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
             await response.write_eof()
             return LlamaBackendResponse(response)
 
-    async def save(self, id: int) -> None: ...
+    async def save(self, id: int) -> None:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(
+                f"{self.upstream}/slots/{id}",
+                params={"action": "save", "filename": f"slot-{id}.bin"},
+            ) as response,
+        ):
+            response.raise_for_status()
 
-    async def restore(self, id: int) -> None: ...
+    async def restore(self, id: int) -> None:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(
+                f"{self.upstream}/slots/{id}",
+                params={"action": "restore", "filename": f"slot-{id}.bin"},
+            ) as response,
+        ):
+            response.raise_for_status()
