@@ -86,7 +86,9 @@ src/llama_prefix_cache/
   cli.py          command-line entry point
   app.py          plugin wiring
   proxy.py        streaming pass-through proxy
-  engine.py       inference backend seam
+  backend/
+    backend.py    inference backend seam
+    llama.py      llama-server backend
 ```
 
 ## License

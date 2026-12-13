@@ -1,23 +1,33 @@
 from __future__ import annotations
 
 import asyncio
+from abc import ABC, abstractmethod
 
 from aiohttp import web
 
+from .backend.backend import Backend
 from .message import ProxyMessage
 
 
-class Proxy:
+class Proxy(ABC):
+    def __init__(self, host: str, port: int, backend: Backend) -> None:
+        self.host = host
+        self.port = port
+        self.backend = backend
+
+    @abstractmethod
+    async def serve(self) -> None: ...
+
+
+class LlamaProxy(Proxy):
     def __init__(
         self,
-        upstream: str,
         host: str,
         port: int,
         sink: asyncio.Queue[ProxyMessage],
+        backend: Backend,
     ) -> None:
-        self.upstream = upstream.rstrip("/")
-        self.host = host
-        self.port = port
+        super().__init__(host, port, backend)
         self.sink = sink
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
