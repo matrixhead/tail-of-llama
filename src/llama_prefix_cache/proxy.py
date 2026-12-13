@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from aiohttp import web
 
 from .backend.backend import Backend
+from .backend.llama import LlamaBackendRequest
 from .message import ProxyMessage
 
 
@@ -31,10 +32,12 @@ class LlamaProxy(Proxy):
         self.sink = sink
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        message = ProxyMessage(request, asyncio.get_running_loop().create_future())
-        await self.sink.put(message)
-        await message.done
-        return web.Response()
+        result = await self.backend.handle(LlamaBackendRequest(request))
+        return result.response
+        # message = ProxyMessage(request, asyncio.get_running_loop().create_future())
+        # await self.sink.put(message)
+        # await message.done
+        # return web.Response()
 
     async def serve(self) -> None:
         app = web.Application()

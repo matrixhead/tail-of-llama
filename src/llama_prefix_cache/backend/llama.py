@@ -1,16 +1,28 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+
+import aiohttp
+from aiohttp import web
 
 from .backend import Backend, BackendRequest, BackendResponse
 
+UNFORWARDED = frozenset({"content-length", "host", "transfer-encoding"})
+
+
+def forwardable(headers: Mapping[str, str]) -> dict[str, str]:
+    return {key: value for key, value in headers.items() if key.lower() not in UNFORWARDED}
+
 
 @dataclass
-class LlamaBackendRequest(BackendRequest): ...
+class LlamaBackendRequest(BackendRequest):
+    request: web.Request
 
 
 @dataclass
-class LlamaBackendResponse(BackendResponse): ...
+class LlamaBackendResponse(BackendResponse):
+    response: web.StreamResponse
 
 
 class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
@@ -18,7 +30,26 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
         self.upstream = upstream.rstrip("/")
 
     async def handle(self, request: LlamaBackendRequest) -> LlamaBackendResponse:
-        return LlamaBackendResponse()
+        http = request.request
+        body = await http.read()
+        async with (
+            aiohttp.ClientSession(auto_decompress=False) as session,
+            session.request(
+                http.method,
+                f"{self.upstream}{http.path_qs}",
+                headers=forwardable(http.headers),
+                data=body,
+            ) as upstream,
+        ):
+            response = web.StreamResponse(
+                status=upstream.status,
+                headers=forwardable(upstream.headers),
+            )
+            await response.prepare(http)
+            async for chunk in upstream.content.iter_any():
+                await response.write(chunk)
+            await response.write_eof()
+            return LlamaBackendResponse(response)
 
     async def save(self, id: int) -> None: ...
 
