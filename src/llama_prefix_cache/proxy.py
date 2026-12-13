@@ -32,12 +32,10 @@ class LlamaProxy(Proxy):
         self.sink = sink
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        result = await self.backend.handle(LlamaBackendRequest(request))
+        message = ProxyMessage(request, asyncio.get_running_loop().create_future())
+        await self.sink.put(message)
+        result = await self.backend.handle(LlamaBackendRequest(await message.result))
         return result.response
-        # message = ProxyMessage(request, asyncio.get_running_loop().create_future())
-        # await self.sink.put(message)
-        # await message.done
-        # return web.Response()
 
     async def serve(self) -> None:
         app = web.Application()

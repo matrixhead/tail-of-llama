@@ -9,7 +9,7 @@ from aiohttp import web
 @dataclass
 class ProxyMessage:
     request: web.Request
-    done: asyncio.Future[None]
+    result: asyncio.Future[web.Request]
 
 
 @dataclass
