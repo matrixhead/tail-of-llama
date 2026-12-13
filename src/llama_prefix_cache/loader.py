@@ -5,11 +5,11 @@ from importlib.metadata import entry_points
 from typing import Any
 
 from llama_prefix_cache.client import Client
-from llama_prefix_cache.store import Store
+from llama_prefix_cache.store import StorePlugin
 
 KINDS: dict[str, type] = {
     "llama_prefix_cache.clients": Client,
-    "llama_prefix_cache.stores": Store,
+    "llama_prefix_cache.stores": StorePlugin,
 }
 
 

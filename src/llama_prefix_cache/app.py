@@ -26,7 +26,6 @@ class Config:
 
 
 class App:
-    stores: dict[str, Store]
     clients: dict[str, Client]
     backend: Backend
     proxy: Proxy
@@ -34,15 +33,9 @@ class App:
 
     @classmethod
     def build(cls, config: Config) -> App:
-        path = config.path
-        stores: dict[str, Store] = {}
-        if config.stores:
-            if path is None:
-                raise ValueError("--store requires --path")
-            stores = {name: load(name)(path) for name in config.stores}
         to_interceptor: asyncio.Queue[ProxyMessage] = asyncio.Queue()
+        store = Store()
         app = cls()
-        app.stores = stores
         app.clients = {name: load(name)() for name in config.clients}
         app.backend = LlamaBackend(config.upstream)
         app.proxy = LlamaProxy(
@@ -51,7 +44,7 @@ class App:
             to_interceptor,
             app.backend,
         )
-        app.interceptor = Interceptor(to_interceptor, app.backend)
+        app.interceptor = Interceptor(to_interceptor, app.backend, store)
         return app
 
     def run(self) -> None:

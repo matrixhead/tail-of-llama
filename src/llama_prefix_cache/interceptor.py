@@ -4,6 +4,7 @@ import asyncio
 
 from .backend.backend import Backend
 from .message import ProxyMessage
+from .store import Store
 
 
 class Interceptor:
@@ -11,9 +12,11 @@ class Interceptor:
         self,
         source: asyncio.Queue[ProxyMessage],
         backend: Backend,
+        store: Store,
     ) -> None:
         self.source = source
         self.backend = backend
+        self.store = store
 
     async def start(self) -> None:
         while True:

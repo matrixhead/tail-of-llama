@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 
-class Store(ABC):
+class StorePlugin(ABC):
     def __init__(self, path: Path) -> None:
         self.path = path
 
@@ -16,7 +16,7 @@ class Store(ABC):
     def restore(self, prefix: Sequence[int], dest: Path) -> int | None: ...
 
 
-class RungStore(Store):
+class RungStorePlugin(StorePlugin):
     def __init__(self, path: Path, rung_enabled: bool = True) -> None:
         super().__init__(path)
 
@@ -25,3 +25,6 @@ class RungStore(Store):
 
     def restore(self, prefix: Sequence[int], dest: Path) -> int | None:
         raise NotImplementedError
+
+
+class Store: ...
