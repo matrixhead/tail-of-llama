@@ -49,6 +49,22 @@ uv run llama-prefix-cache --help
 llama-prefix-cache serve --upstream http://127.0.0.1:8081 --port 8080
 ```
 
+Defaults can live in `~/.config/llama-prefix-cache/config.toml` (or
+`$XDG_CONFIG_HOME/llama-prefix-cache/config.toml`):
+
+```toml
+upstream = "http://127.0.0.1:8081"
+host = "127.0.0.1"
+port = 8080
+path = "~/.cache/store"
+store_plugins = ["qwen4-store"]
+client_plugins = ["open-code"]
+```
+
+Flags beat the file, the file beats built-in defaults. Use `--config PATH` to read a
+different file; a missing file just means defaults. Unknown keys are rejected so typos
+cannot pass silently.
+
 Planned:
 
 ```sh

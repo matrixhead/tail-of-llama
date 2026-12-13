@@ -2,27 +2,16 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from dataclasses import dataclass
-from pathlib import Path
 
 from .backend.backend import Backend
 from .backend.llama import LlamaBackend
 from .client import Client
+from .config import Config
 from .interceptor import Interceptor
 from .loader import load
 from .message import ProxyMessage
 from .proxy import LlamaProxy, Proxy
 from .store import Store
-
-
-@dataclass(frozen=True)
-class Config:
-    upstream: str
-    host: str
-    port: int
-    stores: list[str]
-    clients: list[str]
-    path: Path | None
 
 
 class App:
@@ -36,7 +25,7 @@ class App:
         to_interceptor: asyncio.Queue[ProxyMessage] = asyncio.Queue()
         store = Store()
         app = cls()
-        app.clients = {name: load(name)() for name in config.clients}
+        app.clients = {name: load(name)() for name in config.client_plugins}
         app.backend = LlamaBackend(config.upstream)
         app.proxy = LlamaProxy(
             config.host,
