@@ -63,6 +63,7 @@ class SlotMeta:
     state_seq_version: int
     server_tokens_version: int
     chat_template_sha256: str
+    plugin: str
     mmproj_sha256: str | None = None
     lora_sha256: list[str] = field(default_factory=list)
     lora_scales: list[float] = field(default_factory=list)
@@ -71,6 +72,7 @@ class SlotMeta:
     slot_draft_version: int | None = None
     mtmd_version: int | None = None
     media: list[str] = field(default_factory=list)
+    plugin_data: dict[str, object] = field(default_factory=dict)
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
@@ -103,6 +105,7 @@ class SlotMeta:
             "state_seq_version": _is_int,
             "server_tokens_version": _is_int,
             "chat_template_sha256": _is_str,
+            "plugin": _is_str,
             "mmproj_sha256": _optional(_is_str),
             "lora_sha256": _list_of(_is_str),
             "lora_scales": _list_of(_is_number),
@@ -111,6 +114,7 @@ class SlotMeta:
             "slot_draft_version": _optional(_is_int),
             "mtmd_version": _optional(_is_int),
             "media": _list_of(_is_str),
+            "plugin_data": lambda value: isinstance(value, dict),
         }
         unknown = sorted(data.keys() - checks.keys())
         if unknown:
@@ -124,6 +128,7 @@ class SlotMeta:
             "slot_draft_version",
             "mtmd_version",
             "media",
+            "plugin_data",
         }
         missing = sorted(checks.keys() - optional - data.keys())
         if missing:
