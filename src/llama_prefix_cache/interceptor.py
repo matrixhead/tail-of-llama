@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 
 from .backend.backend import Backend
+from .db import Db
 from .message import ProxyMessage
 from .store import Store
 
@@ -13,10 +14,12 @@ class Interceptor:
         source: asyncio.Queue[ProxyMessage],
         backend: Backend,
         store: Store,
+        db: Db,
     ) -> None:
         self.source = source
         self.backend = backend
         self.store = store
+        self.db = db
 
     async def start(self) -> None:
         while True:

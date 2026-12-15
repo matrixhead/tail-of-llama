@@ -40,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
                 "--client-plugin", action="append", dest="client_plugins", help="client plugin name"
             )
             command.add_argument("--path", type=Path, help="store directory")
+            command.add_argument("--db", type=Path, help="slot index database path")
     return parser
 
 
@@ -58,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
             store_plugins=args.store_plugins,
             client_plugins=args.client_plugins,
             path=args.path,
+            db=args.db,
         )
         App.build(config).run()
         return 0

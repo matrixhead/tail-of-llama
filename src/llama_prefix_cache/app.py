@@ -7,6 +7,7 @@ from .backend.backend import Backend
 from .backend.llama import LlamaBackend
 from .client import Client
 from .config import Config
+from .db import Db
 from .interceptor import Interceptor
 from .loader import load
 from .message import ProxyMessage
@@ -24,6 +25,8 @@ class App:
     def build(cls, config: Config) -> App:
         to_interceptor: asyncio.Queue[ProxyMessage] = asyncio.Queue()
         store = Store()
+        config.db.parent.mkdir(parents=True, exist_ok=True)
+        db = Db(config.db)
         app = cls()
         app.clients = {name: load(name)() for name in config.client_plugins}
         app.backend = LlamaBackend(config.upstream)
@@ -33,7 +36,7 @@ class App:
             to_interceptor,
             app.backend,
         )
-        app.interceptor = Interceptor(to_interceptor, app.backend, store)
+        app.interceptor = Interceptor(to_interceptor, app.backend, store, db)
         return app
 
     def run(self) -> None:

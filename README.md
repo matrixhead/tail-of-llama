@@ -57,6 +57,7 @@ upstream = "http://127.0.0.1:8081"
 host = "127.0.0.1"
 port = 8080
 path = "~/.cache/store"
+db = "~/.local/state/llama-prefix-cache/cache.db"
 store_plugins = ["qwen4-store"]
 client_plugins = ["open-code"]
 ```

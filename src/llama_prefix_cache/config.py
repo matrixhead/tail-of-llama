@@ -15,6 +15,7 @@ class Config:
     store_plugins: list[str]
     client_plugins: list[str]
     path: Path | None
+    db: Path
 
 
 DEFAULTS: dict[str, Any] = {
@@ -24,6 +25,7 @@ DEFAULTS: dict[str, Any] = {
     "store_plugins": [],
     "client_plugins": [],
     "path": None,
+    "db": None,
 }
 
 
@@ -31,6 +33,12 @@ def default_path() -> Path:
     root = os.environ.get("XDG_CONFIG_HOME")
     base = Path(root) if root else Path.home() / ".config"
     return base / "llama-prefix-cache" / "config.toml"
+
+
+def default_db_path() -> Path:
+    root = os.environ.get("XDG_STATE_HOME")
+    base = Path(root) if root else Path.home() / ".local" / "state"
+    return base / "llama-prefix-cache" / "cache.db"
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -53,6 +61,7 @@ def load(
     store_plugins: list[str] | None = None,
     client_plugins: list[str] | None = None,
     path: Path | None = None,
+    db: Path | None = None,
 ) -> Config:
     values: dict[str, Any] = {**DEFAULTS, **read(file or default_path())}
     overrides = {
@@ -62,6 +71,7 @@ def load(
         "store_plugins": store_plugins,
         "client_plugins": client_plugins,
         "path": path,
+        "db": db,
     }
     values.update({key: value for key, value in overrides.items() if value is not None})
     return Config(
@@ -71,4 +81,5 @@ def load(
         store_plugins=list(values["store_plugins"]),
         client_plugins=list(values["client_plugins"]),
         path=Path(values["path"]).expanduser() if values["path"] is not None else None,
+        db=Path(values["db"]).expanduser() if values["db"] is not None else default_db_path(),
     )
