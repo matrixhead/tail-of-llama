@@ -51,6 +51,18 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
             await response.write_eof()
             return LlamaBackendResponse(response)
 
+    async def apply_template(self, body: Mapping[str, object]) -> str:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(
+                f"{self.upstream}/apply-template",
+                json=body,
+            ) as response,
+        ):
+            response.raise_for_status()
+            payload = await response.json()
+        return payload["prompt"]
+
     async def save(self, id: int) -> None:
         async with (
             aiohttp.ClientSession() as session,

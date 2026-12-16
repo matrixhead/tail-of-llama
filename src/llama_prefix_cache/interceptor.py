@@ -37,6 +37,6 @@ class LlamaInterceptor(Interceptor):
         prompt = None
         if message.request.can_read_body:
             body = await message.request.json()
-            prompt = body.get("prompt")
+            prompt = await self.backend.apply_template(body)
         message.result.set_result(message.request)
         return prompt
