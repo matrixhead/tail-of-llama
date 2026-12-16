@@ -4,7 +4,8 @@ import asyncio
 
 from .backend.llama import LlamaBackend
 from .db import Db
-from .message import ProxyMessage
+from .message import ProxyMessage, ProxyRequestMessage, ProxyResponseMessage
+from .proxy import INTERCEPTED_PATHS
 from .store import Store
 
 
@@ -29,14 +30,22 @@ class LlamaInterceptor(Interceptor):
             await self.handle(await self.source.get())
 
     async def handle(self, message: ProxyMessage) -> str | None:
-        if message.request.path in {"/v1/chat/completions", "/chat/completions"}:
-            return await self.handle_chat_completions(message)
+        if isinstance(message, ProxyRequestMessage):
+            if message.request.path in INTERCEPTED_PATHS:
+                return await self.handle_chat_completions(message)
+        elif (
+            isinstance(message, ProxyResponseMessage) and message.request.path in INTERCEPTED_PATHS
+        ):
+            await self.handle_chat_completions_response(message)
         return None
 
-    async def handle_chat_completions(self, message: ProxyMessage) -> str | None:
+    async def handle_chat_completions(self, message: ProxyRequestMessage) -> str | None:
         prompt = None
         if message.request.can_read_body:
             body = await message.request.json()
             prompt = await self.backend.apply_template(body)
         message.result.set_result(message.request)
         return prompt
+
+    async def handle_chat_completions_response(self, message: ProxyResponseMessage) -> None:
+        message.done.set_result(None)

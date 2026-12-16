@@ -6,13 +6,17 @@ from dataclasses import dataclass
 from aiohttp import web
 
 
+class ProxyMessage: ...
+
+
 @dataclass
-class ProxyMessage:
+class ProxyRequestMessage(ProxyMessage):
     request: web.Request
     result: asyncio.Future[web.Request]
 
 
 @dataclass
-class InterceptorMessage:
+class ProxyResponseMessage(ProxyMessage):
+    request: web.Request
+    response: web.StreamResponse
     done: asyncio.Future[None]
-    prompt: str | None = None

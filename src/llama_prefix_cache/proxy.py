@@ -7,7 +7,7 @@ from aiohttp import web
 
 from .backend.backend import Backend
 from .backend.llama import LlamaBackendRequest
-from .message import ProxyMessage
+from .message import ProxyMessage, ProxyRequestMessage, ProxyResponseMessage
 
 INTERCEPTED_PATHS = frozenset({"/v1/chat/completions", "/chat/completions"})
 
@@ -35,10 +35,16 @@ class LlamaProxy(Proxy):
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
         if request.path in INTERCEPTED_PATHS:
-            message = ProxyMessage(request, asyncio.get_running_loop().create_future())
+            message = ProxyRequestMessage(request, asyncio.get_running_loop().create_future())
             await self.sink.put(message)
             request = await message.result
         result = await self.backend.handle(LlamaBackendRequest(request))
+        if request.path in INTERCEPTED_PATHS:
+            response_message = ProxyResponseMessage(
+                request, result.response, asyncio.get_running_loop().create_future()
+            )
+            await self.sink.put(response_message)
+            await response_message.done
         return result.response
 
     async def serve(self) -> None:
