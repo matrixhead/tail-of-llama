@@ -26,6 +26,11 @@ class Interceptor:
             await self.handle(await self.source.get())
 
     async def handle(self, message: ProxyMessage) -> str | None:
+        if message.request.path in {"/v1/chat/completions", "/chat/completions"}:
+            return await self.handle_chat_completions(message)
+        return None
+
+    async def handle_chat_completions(self, message: ProxyMessage) -> str | None:
         prompt = None
         if message.request.can_read_body:
             body = await message.request.json()
