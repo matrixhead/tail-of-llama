@@ -26,8 +26,9 @@ class LlamaInterceptor(Interceptor):
         self.db = db
 
     async def start(self) -> None:
-        while True:
-            await self.handle(await self.source.get())
+        async with asyncio.TaskGroup() as tg:
+            while True:
+                tg.create_task(self.handle(await self.source.get()))
 
     async def handle(self, message: ProxyMessage) -> str | None:
         if isinstance(message, ProxyRequestMessage):
