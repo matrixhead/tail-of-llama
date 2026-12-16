@@ -8,7 +8,7 @@ from .backend.llama import LlamaBackend
 from .client import Client
 from .config import Config
 from .db import Db
-from .interceptor import Interceptor
+from .interceptor import LlamaInterceptor
 from .loader import load
 from .message import ProxyMessage
 from .proxy import LlamaProxy, Proxy
@@ -19,7 +19,7 @@ class App:
     clients: dict[str, Client]
     backend: Backend
     proxy: Proxy
-    interceptor: Interceptor
+    interceptor: LlamaInterceptor
 
     @classmethod
     def build(cls, config: Config) -> App:
@@ -36,7 +36,7 @@ class App:
             to_interceptor,
             app.backend,
         )
-        app.interceptor = Interceptor(to_interceptor, app.backend, store, db)
+        app.interceptor = LlamaInterceptor(to_interceptor, app.backend, store, db)
         return app
 
     def run(self) -> None:

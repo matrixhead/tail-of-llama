@@ -2,17 +2,20 @@ from __future__ import annotations
 
 import asyncio
 
-from .backend.backend import Backend
+from .backend.llama import LlamaBackend
 from .db import Db
 from .message import ProxyMessage
 from .store import Store
 
 
-class Interceptor:
+class Interceptor: ...
+
+
+class LlamaInterceptor(Interceptor):
     def __init__(
         self,
         source: asyncio.Queue[ProxyMessage],
-        backend: Backend,
+        backend: LlamaBackend,
         store: Store,
         db: Db,
     ) -> None:
