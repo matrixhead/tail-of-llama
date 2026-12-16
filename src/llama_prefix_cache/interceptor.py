@@ -23,11 +23,12 @@ class Interceptor:
 
     async def start(self) -> None:
         while True:
-            message = await self.source.get()
-            if message.request.can_read_body:
-                try:
-                    await message.request.json()
-                except ValueError as error:
-                    message.result.set_exception(error)
-                    continue
-            message.result.set_result(message.request)
+            await self.handle(await self.source.get())
+
+    async def handle(self, message: ProxyMessage) -> str | None:
+        prompt = None
+        if message.request.can_read_body:
+            body = await message.request.json()
+            prompt = body.get("prompt")
+        message.result.set_result(message.request)
+        return prompt
