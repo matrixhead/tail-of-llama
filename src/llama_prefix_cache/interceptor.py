@@ -49,4 +49,5 @@ class LlamaInterceptor(Interceptor):
         return prompt
 
     async def handle_chat_completions_response(self, message: ProxyResponseMessage) -> None:
+        #TODO: we need take care of the error path
         message.done.set_result(None)
