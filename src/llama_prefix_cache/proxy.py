@@ -7,7 +7,7 @@ from aiohttp import web
 
 from .backend.backend import Backend
 from .backend.llama import LlamaBackendRequest
-from .message import ProxyMessage, ProxyRequestMessage, ProxyResponseMessage
+from .interceptor import LlamaInterceptor
 
 INTERCEPTED_PATHS = frozenset({"/v1/chat/completions", "/chat/completions"})
 
@@ -27,26 +27,18 @@ class LlamaProxy(Proxy):
         self,
         host: str,
         port: int,
-        sink: asyncio.Queue[ProxyMessage],
         backend: Backend,
+        interceptor: LlamaInterceptor,
     ) -> None:
         super().__init__(host, port, backend)
-        self.sink = sink
+        self.interceptor = interceptor
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        if request.path in INTERCEPTED_PATHS:
-            message = ProxyRequestMessage(request, asyncio.get_running_loop().create_future())
-            await self.sink.put(message)
-            body = (await message.result).body
-        else:
-            body = None
+        intercepted = request.path in INTERCEPTED_PATHS
+        body = await self.interceptor.handle_chat_completions(request) if intercepted else None
         result = await self.backend.handle(LlamaBackendRequest(request, body))
-        if request.path in INTERCEPTED_PATHS:
-            response_message = ProxyResponseMessage(
-                request, result.response, asyncio.get_running_loop().create_future()
-            )
-            await self.sink.put(response_message)
-            await response_message.done
+        if intercepted:
+            await self.interceptor.handle_chat_completions_response(request, result.response)
         return result.response
 
     async def serve(self) -> None:
