@@ -43,9 +43,10 @@ class LlamaInterceptor(Interceptor):
 
     async def handle_chat_completions(self, message: ProxyRequestMessage) -> str | None:
         if message.request.can_read_body:
-            body = await message.request.read()
-            prompt = await self.backend.apply_template(json.loads(body))
-            message.result.set_result(ProxyRequestResult(body))
+            body = json.loads(await message.request.read())
+            body["verbose"] = True
+            prompt = await self.backend.apply_template(body)
+            message.result.set_result(ProxyRequestResult(json.dumps(body).encode()))
             return prompt
         message.result.set_result(ProxyRequestResult())
         return None
