@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
 from .backend.llama import LlamaBackend
 from .db import Db
-from .message import ProxyMessage, ProxyRequestMessage, ProxyResponseMessage
+from .message import ProxyMessage, ProxyRequestMessage, ProxyRequestResult, ProxyResponseMessage
 from .proxy import INTERCEPTED_PATHS
 from .store import Store
 
@@ -41,12 +42,13 @@ class LlamaInterceptor(Interceptor):
         return None
 
     async def handle_chat_completions(self, message: ProxyRequestMessage) -> str | None:
-        prompt = None
         if message.request.can_read_body:
-            body = await message.request.json()
-            prompt = await self.backend.apply_template(body)
-        message.result.set_result(message.request)
-        return prompt
+            body = await message.request.read()
+            prompt = await self.backend.apply_template(json.loads(body))
+            message.result.set_result(ProxyRequestResult(body))
+            return prompt
+        message.result.set_result(ProxyRequestResult())
+        return None
 
     async def handle_chat_completions_response(self, message: ProxyResponseMessage) -> None:
         #TODO: we need take care of the error path

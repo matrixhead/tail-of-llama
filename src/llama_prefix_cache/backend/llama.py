@@ -17,7 +17,8 @@ def forwardable(headers: Mapping[str, str]) -> dict[str, str]:
 
 @dataclass
 class LlamaBackendRequest(BackendRequest):
-    request: web.Request
+    original_request: web.Request
+    body: bytes | None = None
 
 
 @dataclass
@@ -30,8 +31,8 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
         self.upstream = upstream.rstrip("/")
 
     async def handle(self, request: LlamaBackendRequest) -> LlamaBackendResponse:
-        http = request.request
-        body = await http.read()
+        http = request.original_request
+        body = request.body if request.body is not None else await http.read()
         async with (
             aiohttp.ClientSession(auto_decompress=False) as session,
             session.request(

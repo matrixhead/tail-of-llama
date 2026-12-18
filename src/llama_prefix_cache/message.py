@@ -10,9 +10,14 @@ class ProxyMessage: ...
 
 
 @dataclass
+class ProxyRequestResult:
+    body: bytes | None = None
+
+
+@dataclass
 class ProxyRequestMessage(ProxyMessage):
     request: web.Request
-    result: asyncio.Future[web.Request]
+    result: asyncio.Future[ProxyRequestResult]
 
 
 @dataclass

@@ -37,8 +37,10 @@ class LlamaProxy(Proxy):
         if request.path in INTERCEPTED_PATHS:
             message = ProxyRequestMessage(request, asyncio.get_running_loop().create_future())
             await self.sink.put(message)
-            request = await message.result
-        result = await self.backend.handle(LlamaBackendRequest(request))
+            body = (await message.result).body
+        else:
+            body = None
+        result = await self.backend.handle(LlamaBackendRequest(request, body))
         if request.path in INTERCEPTED_PATHS:
             response_message = ProxyResponseMessage(
                 request, result.response, asyncio.get_running_loop().create_future()
