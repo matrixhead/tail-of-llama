@@ -1,0 +1,12 @@
+[project]
+name = "dummy-store"
+version = "0.1.0"
+description = "Dummy store plugin for llama-prefix-cache."
+requires-python = ">=3.11"
+
+[project.entry-points."llama_prefix_cache.stores"]
+dummy = "dummy_store:DummyStorePlugin"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"

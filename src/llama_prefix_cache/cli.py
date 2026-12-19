@@ -34,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument("--host", help="listen address (default: 127.0.0.1)")
             command.add_argument("--port", type=int, help="listen port (default: 8080)")
             command.add_argument(
-                "--store-plugin", action="append", dest="store_plugins", help="store plugin name"
+                "--store-plugin", help="store plugin name"
             )
             command.add_argument(
                 "--client-plugin", action="append", dest="client_plugins", help="client plugin name"
@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
             upstream=args.upstream,
             host=args.host,
             port=args.port,
-            store_plugins=args.store_plugins,
+            store_plugin=args.store_plugin,
             client_plugins=args.client_plugins,
             path=args.path,
             db=args.db,

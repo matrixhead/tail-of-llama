@@ -23,6 +23,7 @@ class App:
     @classmethod
     def build(cls, config: Config) -> App:
         store = Store()
+        store.plugin = load(config.store_plugin)(config.path)
         config.db.parent.mkdir(parents=True, exist_ok=True)
         db = Db(config.db)
         app = cls()
