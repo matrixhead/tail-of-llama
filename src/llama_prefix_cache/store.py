@@ -27,4 +27,5 @@ class RungStorePlugin(StorePlugin):
         raise NotImplementedError
 
 
-class Store: ...
+class Store:
+    plugin: StorePlugin
