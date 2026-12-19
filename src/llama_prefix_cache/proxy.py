@@ -7,9 +7,7 @@ from aiohttp import web
 
 from .backend.backend import Backend
 from .backend.llama import LlamaBackendRequest
-from .interceptor import LlamaInterceptor
-
-INTERCEPTED_PATHS = frozenset({"/v1/chat/completions", "/chat/completions"})
+from .interceptor import LlamaInterceptor, ResponseReporter
 
 
 class Proxy(ABC):
@@ -34,11 +32,20 @@ class LlamaProxy(Proxy):
         self.interceptor = interceptor
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        intercepted = request.path in INTERCEPTED_PATHS
-        body = await self.interceptor.handle_chat_completions(request) if intercepted else None
-        result = await self.backend.handle(LlamaBackendRequest(request, body))
-        if intercepted:
-            await self.interceptor.handle_chat_completions_response(request, result.response)
+        intercepted = await self.interceptor.handle_chat_completions(request)
+        result = await self.backend.handle(
+            LlamaBackendRequest(
+                request,
+                intercepted.body,
+                intercepted.processors,
+            )
+        )
+        reporters = tuple(
+            processor
+            for processor in intercepted.processors
+            if isinstance(processor, ResponseReporter)
+        )
+        await self.interceptor.handle_chat_completions_response(request, result.response, reporters)
         return result.response
 
     async def serve(self) -> None:

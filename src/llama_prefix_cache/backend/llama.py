@@ -1,12 +1,16 @@
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 
 import aiohttp
 from aiohttp import web
 
+from ..interceptor import (
+    ResponseProcessor,
+    ResponseReporter,
+    ResponseTransformer,
+)
 from .backend import Backend, BackendRequest, BackendResponse
 
 UNFORWARDED = frozenset({"content-length", "host", "transfer-encoding"})
@@ -16,45 +20,36 @@ def forwardable(headers: Mapping[str, str]) -> dict[str, str]:
     return {key: value for key, value in headers.items() if key.lower() not in UNFORWARDED}
 
 
-def _remove_verbose(payload: bytes) -> bytes | None:
-    try:
-        body = json.loads(payload)
-    except Exception:
-        return None
-    if not isinstance(body, dict) or "__verbose" not in body:
-        return None
-    del body["__verbose"]
-    return json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode()
+def _process_frame(frame: bytes, processors: tuple[ResponseProcessor, ...]) -> bytes:
+    for processor in processors:
+        if isinstance(processor, ResponseTransformer):
+            frame = processor.transform_frame(frame)
+        elif isinstance(processor, ResponseReporter):
+            processor.report_frame(frame)
+    return frame
 
 
-def _strip_event(frame: bytes) -> bytes:
-    if not frame.startswith(b"data: ") or not frame.endswith(b"\n\n"):
-        return frame
-    payload = frame[6:-2]
-    if b"\n" in payload:
-        return frame
-    stripped = _remove_verbose(payload)
-    if stripped is None:
-        return frame
-    return b"data: " + stripped + b"\n\n"
+def _process_body(body: bytes, processors: tuple[ResponseProcessor, ...]) -> bytes:
+    for processor in processors:
+        if isinstance(processor, ResponseTransformer):
+            body = processor.transform_body(body)
+        elif isinstance(processor, ResponseReporter):
+            processor.report_body(body)
+    return body
 
 
-async def _write_json(response: web.StreamResponse, chunks: AsyncIterator[bytes]) -> None:
-    raw = bytearray()
-    async for chunk in chunks:
-        raw += chunk
-    payload = bytes(raw)
-    stripped = _remove_verbose(payload)
-    await response.write(payload if stripped is None else stripped)
-
-
-async def _write_sse(response: web.StreamResponse, chunks: AsyncIterator[bytes]) -> None:
+async def _write_sse(
+    response: web.StreamResponse,
+    chunks: AsyncIterator[bytes],
+    processors: tuple[ResponseProcessor, ...],
+) -> None:
     buffer = b""
     async for chunk in chunks:
         buffer += chunk
         while b"\n\n" in buffer:
             frame, buffer = buffer.split(b"\n\n", 1)
-            await response.write(_strip_event(frame + b"\n\n"))
+            frame += b"\n\n"
+            await response.write(_process_frame(frame, processors))
     if buffer:
         await response.write(buffer)
 
@@ -63,6 +58,7 @@ async def _write_sse(response: web.StreamResponse, chunks: AsyncIterator[bytes])
 class LlamaBackendRequest(BackendRequest):
     original_request: web.Request
     body: bytes | None = None
+    processors: tuple[ResponseProcessor, ...] = ()
 
 
 @dataclass
@@ -91,8 +87,16 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
                 headers=forwardable(upstream.headers),
             )
             await response.prepare(http)
-            async for chunk in upstream.content.iter_any():
-                await response.write(chunk)
+            media_type = upstream.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if request.processors and media_type == "text/event-stream":
+                await _write_sse(response, upstream.content.iter_any(), request.processors)
+            elif request.processors and media_type == "application/json":
+                payload = await upstream.content.read()
+                payload = _process_body(payload, request.processors)
+                await response.write(payload)
+            else:
+                async for chunk in upstream.content.iter_any():
+                    await response.write(chunk)
             await response.write_eof()
             return LlamaBackendResponse(response)
 
