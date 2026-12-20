@@ -54,7 +54,9 @@ class LlamaProxy(Proxy):
             for processor in intercepted.processors
             if isinstance(processor, ResponseReporter)
         }
-        await self.interceptor.handle_chat_completions_response(request, result.response, reporters)
+        await self.interceptor.handle_chat_completions_response(
+            request, intercepted, result.response, reporters
+        )
         return result.response
 
     async def serve(self) -> None:

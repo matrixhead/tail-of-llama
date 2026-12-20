@@ -55,6 +55,7 @@ class LlamaInterceptor(Interceptor):
     async def handle_chat_completions_response(
         self,
         request: web.Request,
+        intercepted: InterceptedRequest,
         response: web.StreamResponse,
         reporters: dict[type[ResponseReporter[Any]], ResponseReporter[Any]],
     ) -> None:
