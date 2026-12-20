@@ -34,6 +34,7 @@ class RungStorePlugin(StorePlugin):
 @dataclass
 class SaveRequest:
     slot: int
+    tokens: list[int]
 
 
 class Store:

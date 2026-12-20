@@ -112,6 +112,18 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
             payload = await response.json()
         return payload["prompt"]
 
+    async def tokenize(self, prompt: str) -> list[int]:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(
+                f"{self.upstream}/tokenize",
+                json={"content": prompt, "add_special": True},
+            ) as response,
+        ):
+            response.raise_for_status()
+            payload = await response.json()
+        return payload["tokens"]
+
     async def save(self, id: int) -> None:
         async with (
             aiohttp.ClientSession() as session,

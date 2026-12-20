@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from aiohttp import web
 
 from ..db import Db
-from ..store import Store
+from ..store import SaveRequest, Store
 from .response_processors import (
     ReportSlot,
     ResponseProcessor,
@@ -45,7 +45,6 @@ class LlamaInterceptor(Interceptor):
         body = json.loads(await request.read())
         strip_verbose = body.get("verbose") is not True
         body["verbose"] = True
-        await self.backend.apply_template(body)
         reporter = ReportSlot()
         processors: tuple[ResponseProcessor, ...] = (
             (reporter, StripVerbose()) if strip_verbose else (reporter,)
@@ -60,7 +59,8 @@ class LlamaInterceptor(Interceptor):
         reporters: dict[type[ResponseReporter[Any]], ResponseReporter[Any]],
     ) -> None:
         slot = reporters[ReportSlot].result
-        if slot is None:
+        if slot is None or intercepted.body is None:
             return
-        # TODO: we need take care of the error path
-        ...
+        prompt = await self.backend.apply_template(json.loads(intercepted.body))
+        tokens = await self.backend.tokenize(prompt)
+        await self.store.save_requests.put(SaveRequest(slot, tokens))
