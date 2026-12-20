@@ -18,6 +18,9 @@ class Proxy(ABC):
         self.host = host
         self.port = port
         self.backend = backend
+        self.in_flight_requests = 0
+        self.idle = asyncio.Event()
+        self.idle.set()
 
     @abstractmethod
     async def serve(self) -> None: ...
@@ -35,10 +38,17 @@ class LlamaProxy(Proxy):
         self.interceptor = interceptor
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        if request.path in CHAT_COMPLETIONS_PATHS:
-            return await self._handle_chat_completions(request)
-        result = await self.backend.handle(LlamaBackendRequest(request))
-        return result.response
+        self.in_flight_requests += 1
+        self.idle.clear()
+        try:
+            if request.path in CHAT_COMPLETIONS_PATHS:
+                return await self._handle_chat_completions(request)
+            result = await self.backend.handle(LlamaBackendRequest(request))
+            return result.response
+        finally:
+            self.in_flight_requests -= 1
+            if self.in_flight_requests == 0:
+                self.idle.set()
 
     async def _handle_chat_completions(self, request: web.Request) -> web.StreamResponse:
         intercepted = await self.interceptor.handle_chat_completions(request)

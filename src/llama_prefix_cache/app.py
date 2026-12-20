@@ -19,6 +19,7 @@ class App:
     backend: Backend
     proxy: Proxy
     interceptor: LlamaInterceptor
+    store: Store
 
     @classmethod
     def build(cls, config: Config) -> App:
@@ -31,6 +32,7 @@ class App:
         interceptor = LlamaInterceptor(backend, store, db)
         app.backend = backend
         app.interceptor = interceptor
+        app.store = store
         app.proxy = LlamaProxy(
             config.host,
             config.port,
@@ -39,6 +41,11 @@ class App:
         )
         return app
 
+    async def _run(self) -> None:
+        async with asyncio.TaskGroup() as group:
+            group.create_task(self.proxy.serve())
+            group.create_task(self.store.drain_save_requests(self.proxy.idle))
+
     def run(self) -> None:
         with contextlib.suppress(KeyboardInterrupt):
-            asyncio.run(self.proxy.serve())
+            asyncio.run(self._run())

@@ -43,3 +43,14 @@ class Store:
         self.backend = backend
         self.db = db
         self.save_requests: asyncio.Queue[SaveRequest] = asyncio.Queue()
+
+    async def drain_save_requests(self, idle: asyncio.Event) -> None:
+        while True:
+            await idle.wait()
+            request = await self.save_requests.get()
+            try:
+                await idle.wait()
+                await self.backend.save(request.slot)
+                self.plugin.save(f"slot-{request.slot}.bin")
+            finally:
+                self.save_requests.task_done()
