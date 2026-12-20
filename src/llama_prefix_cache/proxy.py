@@ -9,6 +9,8 @@ from .backend.backend import Backend
 from .backend.llama import LlamaBackendRequest
 from .interceptor import LlamaInterceptor, ResponseReporter
 
+CHAT_COMPLETIONS_PATHS = frozenset({"/v1/chat/completions", "/chat/completions"})
+
 
 class Proxy(ABC):
     def __init__(self, host: str, port: int, backend: Backend) -> None:
@@ -32,6 +34,12 @@ class LlamaProxy(Proxy):
         self.interceptor = interceptor
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
+        if request.path in CHAT_COMPLETIONS_PATHS:
+            return await self._handle_chat_completions(request)
+        result = await self.backend.handle(LlamaBackendRequest(request))
+        return result.response
+
+    async def _handle_chat_completions(self, request: web.Request) -> web.StreamResponse:
         intercepted = await self.interceptor.handle_chat_completions(request)
         result = await self.backend.handle(
             LlamaBackendRequest(
@@ -40,11 +48,11 @@ class LlamaProxy(Proxy):
                 intercepted.processors,
             )
         )
-        reporters = tuple(
-            processor
+        reporters = {
+            type(processor): processor
             for processor in intercepted.processors
             if isinstance(processor, ResponseReporter)
-        )
+        }
         await self.interceptor.handle_chat_completions_response(request, result.response, reporters)
         return result.response
 

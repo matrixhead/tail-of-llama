@@ -13,8 +13,6 @@ from .store import Store
 if TYPE_CHECKING:
     from .backend.llama import LlamaBackend
 
-INTERCEPTED_PATHS = frozenset({"/v1/chat/completions", "/chat/completions"})
-
 
 class Interceptor: ...
 
@@ -116,7 +114,7 @@ class LlamaInterceptor(Interceptor):
         self.db = db
 
     async def handle_chat_completions(self, request: web.Request) -> InterceptedRequest:
-        if request.path not in INTERCEPTED_PATHS or not request.can_read_body:
+        if not request.can_read_body:
             return InterceptedRequest()
         body = json.loads(await request.read())
         strip_verbose = body.get("verbose") is not True
@@ -132,14 +130,9 @@ class LlamaInterceptor(Interceptor):
         self,
         request: web.Request,
         response: web.StreamResponse,
-        reporters: tuple[ResponseReporter[Any], ...],
+        reporters: dict[type[ResponseReporter[Any]], ResponseReporter[Any]],
     ) -> None:
-        if request.path not in INTERCEPTED_PATHS:
-            return
-        slot = next(
-            (reporter.result for reporter in reporters if isinstance(reporter, ReportSlot)),
-            None,
-        )
+        slot = reporters[ReportSlot].result
         if slot is None:
             return
         # TODO: we need take care of the error path
