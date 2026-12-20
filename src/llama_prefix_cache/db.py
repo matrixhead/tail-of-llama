@@ -2,17 +2,21 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS prefixes (
-    prefix TEXT PRIMARY KEY,
+    prefix BLOB PRIMARY KEY,
     id TEXT NOT NULL,
     meta TEXT NOT NULL CHECK (json_valid(meta))
 )
 """
+
+
+def _pack_tokens(tokens: Sequence[int]) -> bytes:
+    return b"".join(token.to_bytes(4, "big") for token in tokens)
 
 
 def _is_str(value: object) -> bool:
@@ -144,23 +148,24 @@ class Db:
         self.connection = sqlite3.connect(path)
         self.connection.execute(SCHEMA)
 
-    def find(self, text: str) -> tuple[str, SlotMeta] | None:
+    def find(self, tokens: Sequence[int]) -> tuple[str, SlotMeta] | None:
+        packed = _pack_tokens(tokens)
         row = self.connection.execute(
             "SELECT id, meta FROM prefixes "
             "WHERE prefix <= ? AND substr(?, 1, length(prefix)) = prefix "
             "ORDER BY prefix DESC LIMIT 1",
-            (text, text),
+            (packed, packed),
         ).fetchone()
         return (row[0], SlotMeta.from_json(row[1])) if row else None
 
-    def put(self, prefix: str, id: str, meta: SlotMeta) -> None:
+    def put(self, tokens: Sequence[int], id: str, meta: SlotMeta) -> None:
         self.connection.execute(
             "INSERT INTO prefixes (prefix, id, meta) VALUES (?, ?, ?) "
             "ON CONFLICT(prefix) DO UPDATE SET id = excluded.id, meta = excluded.meta",
-            (prefix, id, meta.to_json()),
+            (_pack_tokens(tokens), id, meta.to_json()),
         )
         self.connection.commit()
 
-    def delete(self, prefix: str) -> None:
-        self.connection.execute("DELETE FROM prefixes WHERE prefix = ?", (prefix,))
+    def delete(self, tokens: Sequence[int]) -> None:
+        self.connection.execute("DELETE FROM prefixes WHERE prefix = ?", (_pack_tokens(tokens),))
         self.connection.commit()
