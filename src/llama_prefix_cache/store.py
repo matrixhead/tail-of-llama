@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from .backend.backend import Backend
@@ -29,7 +31,13 @@ class RungStorePlugin(StorePlugin):
         raise NotImplementedError
 
 
+@dataclass
+class SaveRequest:
+    slot: int
+
+
 class Store:
     def __init__(self, plugin: StorePlugin, backend: Backend) -> None:
         self.plugin = plugin
         self.backend = backend
+        self.save_requests: asyncio.Queue[SaveRequest] = asyncio.Queue()
