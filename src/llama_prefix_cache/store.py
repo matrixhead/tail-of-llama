@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from pathlib import Path
 
+from .backend.backend import Backend
+
 
 class StorePlugin(ABC):
     def __init__(self, path: Path) -> None:
@@ -28,5 +30,6 @@ class RungStorePlugin(StorePlugin):
 
 
 class Store:
-    def __init__(self, plugin: StorePlugin) -> None:
+    def __init__(self, plugin: StorePlugin, backend: Backend) -> None:
         self.plugin = plugin
+        self.backend = backend
