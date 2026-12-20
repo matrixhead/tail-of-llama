@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-from pathlib import Path
-
 from llama_prefix_cache.store import StorePlugin
 
 
 class DummyStorePlugin(StorePlugin):
-    def save(self, prefix: Sequence[int], source: Path) -> None: ...
+    def save(self, filename: str) -> str:
+        return filename
 
-    def restore(self, prefix: Sequence[int], dest: Path) -> int | None: ...
+    def restore(self, id: str) -> str | None:
+        return id

@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import asyncio
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from .backend.backend import Backend
+from .db import Db
 
 
 class StorePlugin(ABC):
@@ -14,20 +14,20 @@ class StorePlugin(ABC):
         self.path = path
 
     @abstractmethod
-    def save(self, prefix: Sequence[int], source: Path) -> None: ...
+    def save(self, filename: str) -> str: ...
 
     @abstractmethod
-    def restore(self, prefix: Sequence[int], dest: Path) -> int | None: ...
+    def restore(self, id: str) -> str | None: ...
 
 
 class RungStorePlugin(StorePlugin):
     def __init__(self, path: Path, rung_enabled: bool = True) -> None:
         super().__init__(path)
 
-    def save(self, prefix: Sequence[int], source: Path) -> None:
+    def save(self, filename: str) -> str:
         raise NotImplementedError
 
-    def restore(self, prefix: Sequence[int], dest: Path) -> int | None:
+    def restore(self, id: str) -> str | None:
         raise NotImplementedError
 
 
@@ -37,7 +37,8 @@ class SaveRequest:
 
 
 class Store:
-    def __init__(self, plugin: StorePlugin, backend: Backend) -> None:
+    def __init__(self, plugin: StorePlugin, backend: Backend, db: Db) -> None:
         self.plugin = plugin
         self.backend = backend
+        self.db = db
         self.save_requests: asyncio.Queue[SaveRequest] = asyncio.Queue()

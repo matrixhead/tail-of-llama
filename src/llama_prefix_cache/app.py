@@ -23,9 +23,9 @@ class App:
     @classmethod
     def build(cls, config: Config) -> App:
         backend = LlamaBackend(config.upstream)
-        store = Store(load(config.store_plugin)(config.path), backend)
         config.db.parent.mkdir(parents=True, exist_ok=True)
         db = Db(config.db)
+        store = Store(load(config.store_plugin)(config.path), backend, db)
         app = cls()
         app.clients = {name: load(name)() for name in config.client_plugins}
         interceptor = LlamaInterceptor(backend, store, db)
