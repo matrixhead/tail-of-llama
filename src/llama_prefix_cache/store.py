@@ -28,4 +28,5 @@ class RungStorePlugin(StorePlugin):
 
 
 class Store:
-    plugin: StorePlugin
+    def __init__(self, plugin: StorePlugin) -> None:
+        self.plugin = plugin
