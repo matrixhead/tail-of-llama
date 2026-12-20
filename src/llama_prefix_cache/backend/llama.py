@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import aiohttp
 from aiohttp import web
 
-from ..interceptor import (
+from ..interceptor.response_processors import (
     ResponseProcessor,
     ResponseReporter,
     ResponseTransformer,

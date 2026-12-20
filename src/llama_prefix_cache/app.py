@@ -8,7 +8,7 @@ from .backend.llama import LlamaBackend
 from .client import Client
 from .config import Config
 from .db import Db
-from .interceptor import LlamaInterceptor
+from .interceptor.interceptor import LlamaInterceptor
 from .loader import load
 from .proxy import LlamaProxy, Proxy
 from .store import Store

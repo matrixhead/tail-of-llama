@@ -7,7 +7,8 @@ from aiohttp import web
 
 from .backend.backend import Backend
 from .backend.llama import LlamaBackendRequest
-from .interceptor import LlamaInterceptor, ResponseReporter
+from .interceptor.interceptor import LlamaInterceptor
+from .interceptor.response_processors import ResponseReporter
 
 CHAT_COMPLETIONS_PATHS = frozenset({"/v1/chat/completions", "/chat/completions"})
 
