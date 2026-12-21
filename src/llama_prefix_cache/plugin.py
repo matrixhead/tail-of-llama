@@ -2,20 +2,23 @@ from __future__ import annotations
 
 import warnings
 from importlib.metadata import entry_points
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
-from llama_prefix_cache.client import Client
-from llama_prefix_cache.store import StorePlugin
 
-KINDS: dict[str, type] = {
-    "llama_prefix_cache.clients": Client,
-    "llama_prefix_cache.stores": StorePlugin,
-}
+@runtime_checkable
+class Plugin(Protocol): ...
 
 
 def discover() -> dict[str, type]:
+    from llama_prefix_cache.client import Client
+    from llama_prefix_cache.store import StorePlugin
+
+    kinds: dict[str, type] = {
+        "llama_prefix_cache.clients": Client,
+        "llama_prefix_cache.stores": StorePlugin,
+    }
     found: dict[str, type] = {}
-    for group, base in KINDS.items():
+    for group, base in kinds.items():
         for ep in entry_points(group=group):
             try:
                 found[ep.name] = _check(ep.name, ep.load(), base)

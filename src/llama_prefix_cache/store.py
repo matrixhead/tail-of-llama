@@ -7,9 +7,10 @@ from pathlib import Path
 
 from .backend.backend import Backend
 from .db import Db
+from .plugin import Plugin
 
 
-class StorePlugin(ABC):
+class StorePlugin(Plugin, ABC):
     def __init__(self, path: Path) -> None:
         self.path = path
 
