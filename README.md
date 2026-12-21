@@ -46,19 +46,20 @@ uv run llama-prefix-cache --help
 ## Usage
 
 ```sh
-llama-prefix-cache serve --upstream http://127.0.0.1:8081 --port 8080
+llama-prefix-cache serve
 ```
 
-Defaults can live in `~/.config/llama-prefix-cache/config.toml` (or
-`$XDG_CONFIG_HOME/llama-prefix-cache/config.toml`):
+The project works in the current directory: the default config is `./config.toml`, the default
+index database is `./cache.db`, and the default store directory (slot files) is `./store`, all
+relative to where you run it. `example/` is a ready-to-copy working directory with that layout.
 
 ```toml
 upstream = "http://127.0.0.1:8081"
 host = "127.0.0.1"
 port = 8080
-path = "~/.cache/store"
-db = "~/.local/state/llama-prefix-cache/cache.db"
-store_plugins = ["qwen4-store"]
+path = "store"
+db = "cache.db"
+store_plugin = "dummy"
 client_plugins = ["open-code"]
 ```
 

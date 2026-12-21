@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,15 +29,15 @@ DEFAULTS: dict[str, Any] = {
 
 
 def default_path() -> Path:
-    root = os.environ.get("XDG_CONFIG_HOME")
-    base = Path(root) if root else Path.home() / ".config"
-    return base / "llama-prefix-cache" / "config.toml"
+    return Path.cwd() / "config.toml"
 
 
 def default_db_path() -> Path:
-    root = os.environ.get("XDG_STATE_HOME")
-    base = Path(root) if root else Path.home() / ".local" / "state"
-    return base / "llama-prefix-cache" / "cache.db"
+    return Path.cwd() / "cache.db"
+
+
+def default_store_path() -> Path:
+    return Path.cwd() / "store"
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -75,7 +74,7 @@ def load(
     }
     values.update({key: value for key, value in overrides.items() if value is not None})
     if values["path"] is None:
-        raise ValueError("path is required")
+        values["path"] = default_store_path()
     return Config(
         upstream=str(values["upstream"]),
         host=str(values["host"]),

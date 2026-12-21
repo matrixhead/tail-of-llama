@@ -1,0 +1,7 @@
+upstream = "http://127.0.0.1:8081"
+host = "127.0.0.1"
+port = 18080
+store_plugin = "dummy"
+client_plugins = []
+path = "store"
+db = "cache.db"
