@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
-from .backend.backend import Backend
 from .backend.llama import LlamaBackend
 from .client import Client
 from .config import Config
@@ -16,14 +15,14 @@ from .store import Store
 
 class App:
     clients: dict[str, Client]
-    backend: Backend
+    backend: LlamaBackend
     proxy: Proxy
     interceptor: LlamaInterceptor
     store: Store
 
     @classmethod
     def build(cls, config: Config) -> App:
-        backend = LlamaBackend()
+        backend = LlamaBackend(config.backend.path, config.backend.args, config.path)
         config.path.mkdir(parents=True, exist_ok=True)
         config.db.parent.mkdir(parents=True, exist_ok=True)
         db = Db(config.db)
@@ -43,9 +42,14 @@ class App:
         return app
 
     async def _run(self) -> None:
-        async with asyncio.TaskGroup() as group:
-            group.create_task(self.proxy.serve())
-            group.create_task(self.store.drain_save_requests(self.proxy.idle))
+        try:
+            await self.backend.start()
+            async with asyncio.TaskGroup() as group:
+                group.create_task(self.proxy.serve())
+                group.create_task(self.store.drain_save_requests(self.proxy.idle))
+                group.create_task(self.backend.supervise())
+        finally:
+            await self.backend.stop()
 
     def run(self) -> None:
         with contextlib.suppress(KeyboardInterrupt):

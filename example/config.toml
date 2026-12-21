@@ -4,3 +4,9 @@ store_plugin = "dummy"
 client_plugins = []
 path = "store"
 db = "cache.db"
+
+[backend]
+path = "backends/b1234/llama-server"
+
+[backend.args]
+"-m" = "models/model.gguf"

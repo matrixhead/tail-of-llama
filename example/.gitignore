@@ -2,3 +2,5 @@ cache.db
 cache.db-journal
 cache.db-wal
 store/*.bin
+backends/*
+!backends/.gitkeep

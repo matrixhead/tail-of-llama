@@ -23,7 +23,7 @@ No patches, no forks, no custom `llama.cpp` build.
 ## Requirements
 
 - Python 3.11+
-- A recent stock `llama-server` started with `--slot-save-path`
+- A recent stock `llama-server` binary (the `backend` path in config; see `example/backends/`)
 - Its `/slots` save/restore endpoints available
 
 ## Install
@@ -60,11 +60,30 @@ path = "store"
 db = "cache.db"
 store_plugin = "dummy"
 client_plugins = ["open-code"]
+
+[backend]
+path = "backends/b1234/llama-server"
+
+[backend.args]
+"-m" = "models/model.gguf"
+"-c" = 65536
+"-np" = 1
 ```
 
 Flags beat the file, the file beats built-in defaults. Use `--config PATH` to read a
 different file; a missing file just means defaults. Unknown keys are rejected so typos
 cannot pass silently.
+
+The supervisor owns the backend: it launches the `[backend]` binary itself on
+`127.0.0.1:8081` with your `[backend.args]` flags (keys are literal flags: `"-m"`,
+`"--cache-reuse"`; `true` is a bare flag, `false` omits it, a list repeats it) plus
+supervisor-injected `--host`, `--port`, and `--slot-save-path` pointed at `path`
+(`store/` by default), and stops it on shutdown. `backend.path` is required; the model is
+just `"-m"` inside `[backend.args]`. Raw `--backend-arg` values append after the named flags
+as an escape hatch. By convention,
+`example/backends/` holds downloaded llama.cpp releases side by
+side (e.g. `backends/b1234/llama-server`); switching release is editing the `backend`
+path and restarting. Release trees are gitignored.
 
 Planned:
 

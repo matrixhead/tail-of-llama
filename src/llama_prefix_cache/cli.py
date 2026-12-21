@@ -29,6 +29,13 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "serve":
             command.add_argument("--host", help="listen address (default: 127.0.0.1)")
             command.add_argument("--port", type=int, help="listen port (default: 8080)")
+            command.add_argument("--backend", type=Path, help="llama-server binary path")
+            command.add_argument(
+                "--backend-arg",
+                action="append",
+                dest="backend_args",
+                help="raw llama-server argument appended after backend.args",
+            )
             command.add_argument("--store-plugin", help="store plugin name")
             command.add_argument(
                 "--client-plugin", action="append", dest="client_plugins", help="client plugin name"
@@ -53,6 +60,8 @@ def main(argv: list[str] | None = None) -> int:
             client_plugins=args.client_plugins,
             path=args.path,
             db=args.db,
+            backend=args.backend,
+            backend_args=args.backend_args,
         )
         App.build(config).run()
         return 0
