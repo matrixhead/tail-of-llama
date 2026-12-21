@@ -49,6 +49,9 @@ class LlamaInterceptor(Interceptor):
         processors: tuple[ResponseProcessor, ...] = (
             (reporter, StripVerbose()) if strip_verbose else (reporter,)
         )
+        prompt = await self.backend.apply_template(body)
+        tokens = await self.backend.tokenize(prompt)
+        await self.store.restore(0, tokens)
         return InterceptedRequest(json.dumps(body).encode(), processors)
 
     async def handle_chat_completions_response(
