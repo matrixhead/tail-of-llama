@@ -6,7 +6,7 @@ path = "store"
 db = "cache.db"
 
 [backend]
-path = "backends/b1234/llama-server"
+path = "backends/b1-972d231/llama-server"
 
 [backend.args]
-"-m" = "models/model.gguf"
+"-m" = "models/Qwen4-35B-A3B-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"

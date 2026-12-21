@@ -4,3 +4,5 @@ cache.db-wal
 store/*.bin
 backends/*
 !backends/.gitkeep
+models/*
+!models/.gitkeep
