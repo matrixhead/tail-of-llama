@@ -4,10 +4,13 @@ import asyncio
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .backend.backend import Backend
-from .db import Db
+from .db import Db, SlotMeta
 from .plugin import Plugin
+
+if TYPE_CHECKING:
+    from .backend.llama import LlamaBackend
 
 
 class StorePlugin(Plugin, ABC):
@@ -41,7 +44,7 @@ class SaveRequest:
 
 
 class Store:
-    def __init__(self, plugin: StorePlugin, backend: Backend, db: Db) -> None:
+    def __init__(self, plugin: StorePlugin, backend: LlamaBackend, db: Db) -> None:
         self.plugin = plugin
         self.backend = backend
         self.db = db
@@ -53,7 +56,13 @@ class Store:
             request = await self.save_requests.get()
             try:
                 await idle.wait()
-                await self.backend.save(request.slot)
-                self.plugin.save(f"slot-{request.slot}.bin")
+                filename = await self.backend.save(request.slot)
+                plugin_id = self.plugin.save(filename)
+                props = await self.backend.props()
+                self.db.put(
+                    request.tokens,
+                    plugin_id,
+                    SlotMeta(build_info=props["build_info"], plugin=self.plugin.NAME),
+                )
             finally:
                 self.save_requests.task_done()

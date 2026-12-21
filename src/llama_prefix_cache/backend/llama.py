@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 import aiohttp
 from aiohttp import web
@@ -124,15 +126,26 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
             payload = await response.json()
         return payload["tokens"]
 
-    async def save(self, id: int) -> None:
+    async def props(self) -> dict[str, Any]:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(f"{self.upstream}/props") as response,
+        ):
+            response.raise_for_status()
+            return await response.json()
+
+    async def save(self, id: int) -> str:
+        filename = f"{uuid.uuid4().hex}.bin"
         async with (
             aiohttp.ClientSession() as session,
             session.post(
                 f"{self.upstream}/slots/{id}",
-                params={"action": "save", "filename": f"slot-{id}.bin"},
+                params={"action": "save"},
+                json={"filename": filename},
             ) as response,
         ):
             response.raise_for_status()
+        return filename
 
     async def restore(self, id: int) -> None:
         async with (
