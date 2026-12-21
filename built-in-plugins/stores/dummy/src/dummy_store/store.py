@@ -4,6 +4,8 @@ from llama_prefix_cache.store import StorePlugin
 
 
 class DummyStorePlugin(StorePlugin):
+    NAME = "dummy"
+
     def save(self, filename: str) -> str:
         return filename
 

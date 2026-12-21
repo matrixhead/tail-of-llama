@@ -10,4 +10,5 @@ class Client(Plugin, Protocol):
     async def process(self, prompt: str) -> str: ...
 
 
-class GenericClient(Client): ...
+class GenericClient(Client):
+    NAME = "generic"

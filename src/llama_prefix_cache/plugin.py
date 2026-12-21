@@ -6,7 +6,8 @@ from typing import Any, Protocol, runtime_checkable
 
 
 @runtime_checkable
-class Plugin(Protocol): ...
+class Plugin(Protocol):
+    NAME: str
 
 
 def discover() -> dict[str, type]:
@@ -35,6 +36,14 @@ def load(name: str) -> type:
 
 
 def _check(name: str, obj: Any, base: type) -> type:
-    if not isinstance(obj, type) or not issubclass(obj, base):
+    if not isinstance(obj, type):
         raise TypeError(f"{name!r} is not a {base.__name__}")
+    try:
+        subclass = issubclass(obj, base)
+    except TypeError:
+        subclass = base in obj.__mro__
+    if not subclass:
+        raise TypeError(f"{name!r} is not a {base.__name__}")
+    if getattr(obj, "NAME", None) != name:
+        raise TypeError(f"{name!r} declares NAME={getattr(obj, 'NAME', None)!r}")
     return obj

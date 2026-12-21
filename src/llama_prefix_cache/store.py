@@ -22,6 +22,8 @@ class StorePlugin(Plugin, ABC):
 
 
 class RungStorePlugin(StorePlugin):
+    NAME = "rung"
+
     def __init__(self, path: Path, rung_enabled: bool = True) -> None:
         super().__init__(path)
 
