@@ -27,15 +27,9 @@ def build_parser() -> argparse.ArgumentParser:
         command = subparsers.add_parser(name, help=help_text)
         command.add_argument("--config", type=Path, help="config file")
         if name == "serve":
-            command.add_argument(
-                "--upstream",
-                help="llama-server address (default: http://127.0.0.1:8081)",
-            )
             command.add_argument("--host", help="listen address (default: 127.0.0.1)")
             command.add_argument("--port", type=int, help="listen port (default: 8080)")
-            command.add_argument(
-                "--store-plugin", help="store plugin name"
-            )
+            command.add_argument("--store-plugin", help="store plugin name")
             command.add_argument(
                 "--client-plugin", action="append", dest="client_plugins", help="client plugin name"
             )
@@ -53,7 +47,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "serve":
         config = load(
             args.config,
-            upstream=args.upstream,
             host=args.host,
             port=args.port,
             store_plugin=args.store_plugin,

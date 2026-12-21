@@ -69,7 +69,7 @@ class LlamaBackendResponse(BackendResponse):
 
 
 class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
-    def __init__(self, upstream: str) -> None:
+    def __init__(self, upstream: str = "http://127.0.0.1:8081") -> None:
         self.upstream = upstream.rstrip("/")
 
     async def handle(self, request: LlamaBackendRequest) -> LlamaBackendResponse:

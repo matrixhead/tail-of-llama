@@ -8,7 +8,6 @@ from typing import Any
 
 @dataclass(frozen=True)
 class Config:
-    upstream: str
     host: str
     port: int
     store_plugin: str
@@ -18,7 +17,6 @@ class Config:
 
 
 DEFAULTS: dict[str, Any] = {
-    "upstream": "http://127.0.0.1:8081",
     "host": "127.0.0.1",
     "port": 8080,
     "store_plugin": "dummy",
@@ -54,7 +52,6 @@ def read(path: Path) -> dict[str, Any]:
 def load(
     file: Path | None,
     *,
-    upstream: str | None = None,
     host: str | None = None,
     port: int | None = None,
     store_plugin: str | None = None,
@@ -64,7 +61,6 @@ def load(
 ) -> Config:
     values: dict[str, Any] = {**DEFAULTS, **read(file or default_path())}
     overrides = {
-        "upstream": upstream,
         "host": host,
         "port": port,
         "store_plugin": store_plugin,
@@ -76,7 +72,6 @@ def load(
     if values["path"] is None:
         values["path"] = default_store_path()
     return Config(
-        upstream=str(values["upstream"]),
         host=str(values["host"]),
         port=int(values["port"]),
         store_plugin=str(values["store_plugin"]),

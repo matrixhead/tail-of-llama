@@ -54,7 +54,6 @@ index database is `./cache.db`, and the default store directory (slot files) is 
 relative to where you run it. `example/` is a ready-to-copy working directory with that layout.
 
 ```toml
-upstream = "http://127.0.0.1:8081"
 host = "127.0.0.1"
 port = 8080
 path = "store"

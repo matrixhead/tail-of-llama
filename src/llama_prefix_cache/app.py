@@ -23,7 +23,7 @@ class App:
 
     @classmethod
     def build(cls, config: Config) -> App:
-        backend = LlamaBackend(config.upstream)
+        backend = LlamaBackend()
         config.path.mkdir(parents=True, exist_ok=True)
         config.db.parent.mkdir(parents=True, exist_ok=True)
         db = Db(config.db)
