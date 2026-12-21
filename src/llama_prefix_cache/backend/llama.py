@@ -147,12 +147,13 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
             response.raise_for_status()
         return filename
 
-    async def restore(self, id: int) -> None:
+    async def restore(self, id: int, filename: str) -> None:
         async with (
             aiohttp.ClientSession() as session,
             session.post(
                 f"{self.upstream}/slots/{id}",
-                params={"action": "restore", "filename": f"slot-{id}.bin"},
+                params={"action": "restore"},
+                json={"filename": filename},
             ) as response,
         ):
             response.raise_for_status()

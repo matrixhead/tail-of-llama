@@ -66,3 +66,14 @@ class Store:
                 )
             finally:
                 self.save_requests.task_done()
+
+    async def restore(self, slot: int, tokens: list[int]) -> bool:
+        found = self.db.find(tokens)
+        if found is None:
+            return False
+        plugin_id, _meta = found
+        filename = self.plugin.restore(plugin_id)
+        if filename is None:
+            return False
+        await self.backend.restore(slot, filename)
+        return True
