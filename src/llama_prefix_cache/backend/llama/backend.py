@@ -8,6 +8,7 @@ from typing import Any
 from ..backend import Backend
 from .api import LlamaApi, LlamaBackendRequest, LlamaBackendResponse
 from .process import LlamaProcess, LlamaProcessInfo
+from .slots import SlotManager
 
 
 class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
@@ -20,6 +21,7 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
     ) -> None:
         self.api = LlamaApi(upstream)
         self.process = LlamaProcess(executable, backend_args, slot_save_path, upstream)
+        self.slots: SlotManager
 
     async def start(self) -> None:
         process = await self.process.spawn()
@@ -36,6 +38,7 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
             total_slots=props["total_slots"],
             build_info=props["build_info"],
         )
+        self.slots = SlotManager(total_slots=self.process.info.total_slots)
 
     async def stop(self) -> None:
         await self.process.stop()
