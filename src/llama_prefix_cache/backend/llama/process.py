@@ -2,8 +2,15 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
+
+
+@dataclass
+class LlamaProcessInfo:
+    total_slots: int
+    build_info: str
 
 
 class LlamaProcess:
@@ -19,6 +26,7 @@ class LlamaProcess:
         self.slot_save_path = slot_save_path
         self.upstream = upstream.rstrip("/")
         self.process: asyncio.subprocess.Process | None = None
+        self.info: LlamaProcessInfo
 
     async def spawn(self) -> asyncio.subprocess.Process:
         if self.process is not None:

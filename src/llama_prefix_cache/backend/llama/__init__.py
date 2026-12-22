@@ -1,6 +1,6 @@
 from .api import LlamaApi, LlamaBackendRequest, LlamaBackendResponse
 from .backend import LlamaBackend
-from .process import LlamaProcess
+from .process import LlamaProcess, LlamaProcessInfo
 
 __all__ = [
     "LlamaApi",
@@ -8,4 +8,5 @@ __all__ = [
     "LlamaBackendRequest",
     "LlamaBackendResponse",
     "LlamaProcess",
+    "LlamaProcessInfo",
 ]

@@ -7,7 +7,7 @@ from typing import Any
 
 from ..backend import Backend
 from .api import LlamaApi, LlamaBackendRequest, LlamaBackendResponse
-from .process import LlamaProcess
+from .process import LlamaProcess, LlamaProcessInfo
 
 
 class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
@@ -28,9 +28,14 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
                 raise RuntimeError(f"llama-server exited with code {process.returncode}")
             try:
                 await self.api.health()
-                return
+                break
             except Exception:
                 await asyncio.sleep(0.5)
+        props = await self.api.props()
+        self.process.info = LlamaProcessInfo(
+            total_slots=props["total_slots"],
+            build_info=props["build_info"],
+        )
 
     async def stop(self) -> None:
         await self.process.stop()

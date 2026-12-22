@@ -58,11 +58,13 @@ class Store:
                 await idle.wait()
                 filename = await self.backend.save(request.slot)
                 plugin_id = self.plugin.save(filename)
-                props = await self.backend.props()
                 self.db.put(
                     request.tokens,
                     plugin_id,
-                    SlotMeta(build_info=props["build_info"], plugin=self.plugin.NAME),
+                    SlotMeta(
+                        build_info=self.backend.process.info.build_info,
+                        plugin=self.plugin.NAME,
+                    ),
                 )
             finally:
                 self.save_requests.task_done()
