@@ -49,6 +49,12 @@ uv run llama-prefix-cache --help
 llama-prefix-cache serve
 ```
 
+To clear the cache database and saved slot files:
+
+```sh
+llama-prefix-cache reset
+```
+
 The project works in the current directory: the default config is `./config.toml`, the default
 index database is `./cache.db`, and the default store directory (slot files) is `./store`, all
 relative to where you run it. `example/` is a ready-to-copy working directory with that layout.

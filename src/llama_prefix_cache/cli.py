@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from .config import load
 
 COMMANDS = {
     "serve": "run the proxy in front of llama-server",
+    "reset": "reset the cache database and slot files",
     "status": "show cache size, nodes, and hits",
     "warm": "prefill and save a known prefix",
     "prune": "evict unused nodes",
@@ -42,7 +44,36 @@ def build_parser() -> argparse.ArgumentParser:
             )
             command.add_argument("--path", type=Path, help="store directory")
             command.add_argument("--db", type=Path, help="slot index database path")
+        if name == "reset":
+            command.add_argument("--path", type=Path, help="store directory")
+            command.add_argument("--db", type=Path, help="slot index database path")
     return parser
+
+
+def _remove(path: Path) -> bool:
+    if path.is_symlink() or path.is_file():
+        path.unlink(missing_ok=True)
+        return True
+    if path.is_dir():
+        shutil.rmtree(path)
+        return True
+    return False
+
+
+def _reset(db: Path, store: Path) -> tuple[int, int]:
+    databases = sum(
+        _remove(path)
+        for path in (
+            db,
+            *(db.with_name(db.name + suffix) for suffix in ("-journal", "-wal", "-shm")),
+        )
+    )
+    slots = 0
+    if store.is_dir():
+        for path in store.iterdir():
+            if path.name != ".gitkeep" and _remove(path):
+                slots += 1
+    return databases, slots
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -64,6 +95,11 @@ def main(argv: list[str] | None = None) -> int:
             backend_args=args.backend_args,
         )
         App.build(config).run()
+        return 0
+    if args.command == "reset":
+        config = load(args.config, path=args.path, db=args.db)
+        databases, slots = _reset(config.db, config.path)
+        print(f"removed {databases} database file(s) and {slots} slot entry(s)")
         return 0
     print(f"{args.command}: not implemented yet", file=sys.stderr)
     return 1
