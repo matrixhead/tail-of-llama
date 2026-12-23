@@ -8,12 +8,7 @@ from aiohttp import web
 
 from ..db import Db
 from ..store import SaveRequest, Store
-from .response_processors import (
-    ReportSlot,
-    ResponseProcessor,
-    ResponseReporter,
-    StripVerbose,
-)
+from .response_processors import ResponseProcessor, ResponseReporter
 
 if TYPE_CHECKING:
     from ..backend.llama import LlamaBackend
@@ -24,7 +19,9 @@ class Interceptor: ...
 
 @dataclass
 class InterceptedRequest:
-    body: bytes | None = None
+    body: bytes
+    slot: int
+    tokens: list[int]
     processors: tuple[ResponseProcessor, ...] = ()
 
 
@@ -40,19 +37,18 @@ class LlamaInterceptor(Interceptor):
         self.db = db
 
     async def handle_chat_completions(self, request: web.Request) -> InterceptedRequest:
-        if not request.can_read_body:
-            return InterceptedRequest()
         body = json.loads(await request.read())
-        strip_verbose = body.get("verbose") is not True
-        body["verbose"] = True
-        reporter = ReportSlot()
-        processors: tuple[ResponseProcessor, ...] = (
-            (reporter, StripVerbose()) if strip_verbose else (reporter,)
-        )
         prompt = await self.backend.apply_template(body)
         tokens = await self.backend.tokenize(prompt)
-        await self.store.restore(0, tokens)
-        return InterceptedRequest(json.dumps(body).encode(), processors)
+        selection = await self.backend.slots.select(tokens)
+        body["id_slot"] = selection.slot
+        if not selection.warm:
+            await self.store.restore(selection.slot, tokens)
+        return InterceptedRequest(
+            json.dumps(body).encode(),
+            selection.slot,
+            tokens,
+        )
 
     async def handle_chat_completions_response(
         self,
@@ -61,9 +57,6 @@ class LlamaInterceptor(Interceptor):
         response: web.StreamResponse,
         reporters: dict[type[ResponseReporter[Any]], ResponseReporter[Any]],
     ) -> None:
-        slot = reporters[ReportSlot].result
-        if slot is None or intercepted.body is None:
-            return
-        prompt = await self.backend.apply_template(json.loads(intercepted.body))
-        tokens = await self.backend.tokenize(prompt)
-        await self.store.save_requests.put(SaveRequest(slot, tokens))
+        await self.store.save_requests.put(SaveRequest(intercepted.slot, intercepted.tokens))
+        self.backend.slots.update(intercepted.slot, intercepted.tokens)
+        self.backend.slots.release(intercepted.slot)
