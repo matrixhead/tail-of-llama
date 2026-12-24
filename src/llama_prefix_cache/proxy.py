@@ -52,18 +52,22 @@ class LlamaProxy(Proxy):
 
     async def _handle_chat_completions(self, request: web.Request) -> web.StreamResponse:
         intercepted = await self.interceptor.handle_chat_completions(request)
-        result = await self.backend.handle(
-            LlamaBackendRequest(
-                request,
-                intercepted.body,
-                intercepted.processors,
+        try:
+            result = await self.backend.handle(
+                LlamaBackendRequest(
+                    request,
+                    intercepted.body,
+                    intercepted.processors,
+                )
             )
-        )
-        reporters = {
-            type(processor): processor
-            for processor in intercepted.processors
-            if isinstance(processor, ResponseReporter)
-        }
+            reporters = {
+                type(processor): processor
+                for processor in intercepted.processors
+                if isinstance(processor, ResponseReporter)
+            }
+        except BaseException:
+            await self.interceptor.handle_chat_completions_response(request, intercepted, None, {})
+            raise
         await self.interceptor.handle_chat_completions_response(
             request, intercepted, result.response, reporters
         )

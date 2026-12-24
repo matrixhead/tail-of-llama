@@ -2,16 +2,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from aiohttp import web
 
+from ..backend.llama import LlamaBackend
 from ..db import Db
 from ..store import SaveRequest, Store
 from .response_processors import ResponseProcessor, ResponseReporter
-
-if TYPE_CHECKING:
-    from ..backend.llama import LlamaBackend
 
 
 class Interceptor: ...
@@ -41,9 +39,14 @@ class LlamaInterceptor(Interceptor):
         prompt = await self.backend.apply_template(body)
         tokens = await self.backend.tokenize(prompt)
         selection = await self.backend.slots.select(tokens)
-        body["id_slot"] = selection.slot
-        if not selection.warm:
-            await self.store.restore(selection.slot, tokens)
+        try:
+            body["id_slot"] = selection.slot
+            if not selection.warm:
+                await self.store.restore(selection.slot, tokens)
+        except BaseException:
+            self.backend.slots.update(selection.slot, [])
+            self.backend.slots.release(selection.slot)
+            raise
         return InterceptedRequest(
             json.dumps(body).encode(),
             selection.slot,
@@ -54,8 +57,12 @@ class LlamaInterceptor(Interceptor):
         self,
         request: web.Request,
         intercepted: InterceptedRequest,
-        response: web.StreamResponse,
+        response: web.StreamResponse | None,
         reporters: dict[type[ResponseReporter[Any]], ResponseReporter[Any]],
     ) -> None:
+        if response is None:
+            self.backend.slots.update(intercepted.slot, [])
+            self.backend.slots.release(intercepted.slot)
+            return
         self.backend.slots.update(intercepted.slot, intercepted.tokens)
-        await self.store.save_requests.put(SaveRequest(intercepted.slot, intercepted.tokens))
+        self.store.save_requests.put_nowait(SaveRequest(intercepted.slot, intercepted.tokens))
