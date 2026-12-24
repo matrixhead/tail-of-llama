@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import warnings
 from importlib.metadata import entry_points
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
 
-@runtime_checkable
-class Plugin(Protocol):
+class Plugin:
     NAME: str
 
 
@@ -38,11 +37,7 @@ def load(name: str) -> type:
 def _check(name: str, obj: Any, base: type) -> type:
     if not isinstance(obj, type):
         raise TypeError(f"{name!r} is not a {base.__name__}")
-    try:
-        subclass = issubclass(obj, base)
-    except TypeError:
-        subclass = base in obj.__mro__
-    if not subclass:
+    if not issubclass(obj, base):
         raise TypeError(f"{name!r} is not a {base.__name__}")
     if getattr(obj, "NAME", None) != name:
         raise TypeError(f"{name!r} declares NAME={getattr(obj, 'NAME', None)!r}")

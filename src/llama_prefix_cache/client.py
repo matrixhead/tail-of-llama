@@ -1,13 +1,18 @@
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
+from abc import ABC, abstractmethod
+
+from aiohttp import web
 
 from .plugin import Plugin
 
 
-@runtime_checkable
-class Client(Plugin, Protocol):
-    async def process(self, prompt: str) -> str: ...
+class Client(Plugin, ABC):
+    @abstractmethod
+    def is_the_client(self, request: web.Request) -> bool: ...
+
+    @abstractmethod
+    async def rewrite_prompt(self, prompt: str) -> str: ...
 
 
 class GenericClient(Client):
