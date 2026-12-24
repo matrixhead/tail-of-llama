@@ -57,6 +57,5 @@ class LlamaInterceptor(Interceptor):
         response: web.StreamResponse,
         reporters: dict[type[ResponseReporter[Any]], ResponseReporter[Any]],
     ) -> None:
-        await self.store.save_requests.put(SaveRequest(intercepted.slot, intercepted.tokens))
         self.backend.slots.update(intercepted.slot, intercepted.tokens)
-        self.backend.slots.release(intercepted.slot)
+        await self.store.save_requests.put(SaveRequest(intercepted.slot, intercepted.tokens))

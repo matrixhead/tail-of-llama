@@ -50,12 +50,10 @@ class Store:
         self.db = db
         self.save_requests: asyncio.Queue[SaveRequest] = asyncio.Queue()
 
-    async def drain_save_requests(self, idle: asyncio.Event) -> None:
+    async def drain_save_requests(self) -> None:
         while True:
-            await idle.wait()
             request = await self.save_requests.get()
             try:
-                await idle.wait()
                 filename = await self.backend.save(request.slot)
                 plugin_id = self.plugin.save(filename)
                 self.db.put(
@@ -68,6 +66,7 @@ class Store:
                 )
             finally:
                 self.save_requests.task_done()
+                self.backend.slots.release(request.slot)
 
     async def restore(self, slot: int, tokens: list[int]) -> bool:
         found = self.db.find(tokens)
