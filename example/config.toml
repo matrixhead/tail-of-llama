@@ -13,3 +13,4 @@ path = "backends/b1-72a780e/llama-server"
 "-c" = 4096
 "-np" = 1
 "--jinja" = true
+"--sleep-idle-seconds" = 60
