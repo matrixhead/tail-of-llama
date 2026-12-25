@@ -29,7 +29,7 @@ class App:
         store = Store(load(config.store_plugin)(config.path), backend, db)
         app = cls()
         app.clients = {name: load(name)() for name in config.client_plugins}
-        interceptor = LlamaInterceptor(backend, store, db)
+        interceptor = LlamaInterceptor(backend, store, db, app.clients)
         app.backend = backend
         app.interceptor = interceptor
         app.store = store

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from aiohttp import web
 
 from ..backend.llama import LlamaBackend
+from ..client import Client
 from ..db import Db
 from ..store import SaveRequest, Store
 from .response_processors import ResponseProcessor, ResponseReporter
@@ -29,14 +31,20 @@ class LlamaInterceptor(Interceptor):
         backend: LlamaBackend,
         store: Store,
         db: Db,
+        clients: Mapping[str, Client],
     ) -> None:
         self.backend = backend
         self.store = store
         self.db = db
+        self.clients = clients
 
     async def handle_chat_completions(self, request: web.Request) -> InterceptedRequest:
         body = json.loads(await request.read())
         prompt = await self.backend.apply_template(body)
+        for client in self.clients.values():
+            if client.is_the_client(request):
+                prompt = await client.rewrite_prompt(prompt)
+                break
         tokens = await self.backend.tokenize(prompt)
         selection = await self.backend.slots.select(tokens)
         try:
