@@ -78,6 +78,10 @@ class SlotManager:
     def update(self, slot: int, tokens: Sequence[int]) -> None:
         self._slots[slot].tokens = list(tokens)
 
+    def clear(self) -> None:
+        for slot in self._slots:
+            slot.tokens = []
+
     def release(self, slot: int) -> None:
         self._slots[slot].busy = False
         self._available.set()

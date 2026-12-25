@@ -50,6 +50,15 @@ class Store:
         self.db = db
         self.save_requests: asyncio.Queue[SaveRequest] = asyncio.Queue()
 
+    def cancel_save_requests(self) -> None:
+        while True:
+            try:
+                request = self.save_requests.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+            self.save_requests.task_done()
+            self.backend.slots.release(request.slot)
+
     async def drain_save_requests(self) -> None:
         while True:
             request = await self.save_requests.get()

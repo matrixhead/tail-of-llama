@@ -37,6 +37,24 @@ class LlamaInterceptor(Interceptor):
         self.store = store
         self.db = db
         self.clients = clients
+        self.backend.events.subscribe(self.handle_backend_event)
+        self.backend.events.subscribe_connection(self.handle_backend_connection)
+
+    def invalidate(self) -> None:
+        self.backend.slots.clear()
+        self.store.cancel_save_requests()
+
+    async def handle_backend_event(self, event: Mapping[str, Any]) -> None:
+        if event.get("event") != "status_change":
+            return
+        data = event.get("data")
+        if not isinstance(data, Mapping):
+            return
+        if data.get("status") in {"sleeping", "loading", "unloaded"}:
+            self.invalidate()
+
+    async def handle_backend_connection(self, connected: bool) -> None:
+        self.invalidate()
 
     async def handle_chat_completions(self, request: web.Request) -> InterceptedRequest:
         body = json.loads(await request.read())
