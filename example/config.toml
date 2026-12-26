@@ -4,6 +4,7 @@ store_plugin = "dummy"
 client_plugins = []
 path = "store"
 db = "cache.db"
+hibernate_minutes = 60
 
 [backend]
 path = "backends/b1-72a780e/llama-server"

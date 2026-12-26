@@ -44,6 +44,9 @@ def build_parser() -> argparse.ArgumentParser:
             )
             command.add_argument("--path", type=Path, help="store directory")
             command.add_argument("--db", type=Path, help="slot index database path")
+            command.add_argument(
+                "--hibernate-minutes", type=float, help="idle minutes before hibernation"
+            )
         if name == "reset":
             command.add_argument("--path", type=Path, help="store directory")
             command.add_argument("--db", type=Path, help="slot index database path")
@@ -93,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             db=args.db,
             backend=args.backend,
             backend_args=args.backend_args,
+            hibernate_minutes=args.hibernate_minutes,
         )
         App.build(config).run()
         return 0

@@ -22,6 +22,7 @@ class Config:
     path: Path
     db: Path
     backend: BackendConfig
+    hibernate_minutes: float
 
 
 DEFAULTS: dict[str, Any] = {
@@ -32,6 +33,7 @@ DEFAULTS: dict[str, Any] = {
     "path": None,
     "db": None,
     "backend": {"path": None, "args": {}},
+    "hibernate_minutes": 60.0,
 }
 
 
@@ -118,6 +120,7 @@ def load(
     db: Path | None = None,
     backend: Path | None = None,
     backend_args: list[str] | None = None,
+    hibernate_minutes: float | None = None,
 ) -> Config:
     values: dict[str, Any] = {**DEFAULTS, **read(file or default_path())}
     overrides = {
@@ -127,6 +130,7 @@ def load(
         "client_plugins": client_plugins,
         "path": path,
         "db": db,
+        "hibernate_minutes": hibernate_minutes,
     }
     values.update({key: value for key, value in overrides.items() if value is not None})
     if values["path"] is None:
@@ -150,4 +154,5 @@ def load(
             path=Path(backend_values["path"]).expanduser(),
             args=args,
         ),
+        hibernate_minutes=float(values["hibernate_minutes"]),
     )
