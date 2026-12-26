@@ -50,6 +50,10 @@ class Store:
         self.db = db
         self.save_requests: asyncio.Queue[SaveRequest] = asyncio.Queue()
 
+    async def hibernate(self) -> None:
+        self.cancel_save_requests()
+        await self.save_requests.join()
+
     def cancel_save_requests(self) -> None:
         while True:
             try:

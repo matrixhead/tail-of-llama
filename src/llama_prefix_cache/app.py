@@ -41,6 +41,13 @@ class App:
         )
         return app
 
+    async def hibernate(self) -> None:
+        while not self.proxy.idle.is_set():
+            await self.proxy.idle.wait()
+        await self.proxy.hibernate()
+        await self.store.hibernate()
+        await self.backend.hibernate()
+
     async def _run(self) -> None:
         try:
             await self.backend.start()

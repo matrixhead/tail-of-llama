@@ -21,9 +21,14 @@ class Proxy(ABC):
         self.in_flight_requests = 0
         self.idle = asyncio.Event()
         self.idle.set()
+        self.awake = asyncio.Event()
+        self.awake.set()
 
     @abstractmethod
     async def serve(self) -> None: ...
+
+    @abstractmethod
+    async def hibernate(self) -> None: ...
 
 
 class LlamaProxy(Proxy):
@@ -41,6 +46,7 @@ class LlamaProxy(Proxy):
         self.in_flight_requests += 1
         self.idle.clear()
         try:
+            await self.awake.wait()
             if request.path in CHAT_COMPLETIONS_PATHS:
                 return await self._handle_chat_completions(request)
             result = await self.backend.handle(LlamaBackendRequest(request))
@@ -72,6 +78,9 @@ class LlamaProxy(Proxy):
             request, intercepted, result.response, reporters
         )
         return result.response
+
+    async def hibernate(self) -> None:
+        self.awake.clear()
 
     async def serve(self) -> None:
         app = web.Application()

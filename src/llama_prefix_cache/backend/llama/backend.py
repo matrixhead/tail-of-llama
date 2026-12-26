@@ -24,6 +24,8 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
         self.events = LlamaEventStream(upstream)
         self.process = LlamaProcess(executable, backend_args, slot_save_path, upstream)
         self.slots: SlotManager
+        self._hibernating = False
+        self._running = asyncio.Event()
 
     async def start(self) -> None:
         process = await self.process.spawn()
@@ -42,13 +44,28 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
         )
         self.slots = SlotManager(total_slots=self.process.info.total_slots)
         self.events.start()
+        self._hibernating = False
+        self._running.set()
 
     async def stop(self) -> None:
         await self.events.stop()
         await self.process.stop()
 
+    async def hibernate(self) -> None:
+        self._hibernating = True
+        self._running.clear()
+        await self.events.stop()
+        await self.process.stop()
+        self.slots.clear()
+
     async def supervise(self) -> None:
-        await self.process.supervise()
+        while True:
+            await self._running.wait()
+            try:
+                await self.process.supervise()
+            except RuntimeError:
+                if not self._hibernating:
+                    raise
 
     async def handle(self, request: LlamaBackendRequest) -> LlamaBackendResponse:
         return await self.api.handle(request)
