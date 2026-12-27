@@ -7,11 +7,11 @@ from .backend.llama import LlamaBackend
 from .client import Client
 from .config import Config
 from .db import Db
+from .hibernation_manager import HibernationManager
 from .interceptor.interceptor import LlamaInterceptor
 from .plugin import load
 from .proxy import LlamaProxy, Proxy
 from .store import Store
-from .timer import Timer
 
 
 class App:
@@ -21,7 +21,7 @@ class App:
     interceptor: LlamaInterceptor
     store: Store
     config: Config
-    hibernate_timer: Timer
+    hibernation_manager: HibernationManager
 
     @classmethod
     def build(cls, config: Config) -> App:
@@ -37,32 +37,25 @@ class App:
         app.backend = backend
         app.interceptor = interceptor
         app.store = store
-        app.hibernate_timer = Timer(
+        app.hibernation_manager = HibernationManager(
             config.hibernate_minutes * 60,
-            app._on_hibernate_timer,
+            app.hibernate,
+            app.wake,
         )
         app.proxy = LlamaProxy(
             config.host,
             config.port,
             backend,
             interceptor,
-            app.hibernate_timer,
-            app.wake,
+            app.hibernation_manager,
         )
         return app
 
     async def wake(self) -> None:
+        if self.proxy.awake.is_set():
+            return
         await self.backend.start()
         self.proxy.awake.set()
-
-    def _on_hibernate_timer(self) -> None:
-        self.proxy.hibernate()
-
-    async def _hibernate_when_expired(self) -> None:
-        while True:
-            await self.hibernate_timer.expired.wait()
-            self.hibernate_timer.expired.clear()
-            await self.hibernate()
 
     async def hibernate(self) -> None:
         self.proxy.hibernate()
@@ -73,13 +66,12 @@ class App:
         try:
             await self.backend.start()
             async with asyncio.TaskGroup() as group:
-                self.hibernate_timer.start()
                 group.create_task(self.proxy.serve())
                 group.create_task(self.store.drain_save_requests())
                 group.create_task(self.backend.supervise())
-                group.create_task(self._hibernate_when_expired())
+                group.create_task(self.hibernation_manager.start())
         finally:
-            self.hibernate_timer.cancel()
+            self.hibernation_manager.cancel_timer()
             await self.backend.stop()
 
     def run(self) -> None:

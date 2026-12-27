@@ -2,15 +2,14 @@ from __future__ import annotations
 
 import asyncio
 from abc import ABC, abstractmethod
-from collections.abc import Awaitable, Callable
 
 from aiohttp import web
 
 from .backend.backend import Backend
 from .backend.llama import LlamaBackendRequest
+from .hibernation_manager import HibernationManager
 from .interceptor.interceptor import LlamaInterceptor
 from .interceptor.response_processors import ResponseReporter
-from .timer import Timer
 
 CHAT_COMPLETIONS_PATHS = frozenset({"/v1/chat/completions", "/chat/completions"})
 
@@ -38,20 +37,18 @@ class LlamaProxy(Proxy):
         port: int,
         backend: Backend,
         interceptor: LlamaInterceptor,
-        hibernate_timer: Timer,
-        wake: Callable[[], Awaitable[None]],
+        hibernation_manager: HibernationManager,
     ) -> None:
         super().__init__(host, port, backend)
         self.interceptor = interceptor
-        self.hibernate_timer = hibernate_timer
-        self.wake = wake
+        self.hibernation_manager = hibernation_manager
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
-        self.hibernate_timer.cancel()
+        self.hibernation_manager.cancel_timer()
         self.in_flight_requests += 1
         try:
             if not self.awake.is_set():
-                await self.wake()
+                await self.hibernation_manager.wake()
             await self.awake.wait()
             if request.path in CHAT_COMPLETIONS_PATHS:
                 return await self._handle_chat_completions(request)
@@ -59,8 +56,8 @@ class LlamaProxy(Proxy):
             return result.response
         finally:
             self.in_flight_requests -= 1
-            if self.in_flight_requests == 0:
-                self.hibernate_timer.start()
+            if self.in_flight_requests == 0 and self.awake.is_set():
+                self.hibernation_manager.start_timer()
 
     async def _handle_chat_completions(self, request: web.Request) -> web.StreamResponse:
         intercepted = await self.interceptor.handle_chat_completions(request)
