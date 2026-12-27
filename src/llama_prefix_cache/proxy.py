@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from abc import ABC, abstractmethod
+from collections.abc import Awaitable, Callable
 
 from aiohttp import web
 
@@ -38,15 +39,19 @@ class LlamaProxy(Proxy):
         backend: Backend,
         interceptor: LlamaInterceptor,
         hibernate_timer: Timer,
+        wake: Callable[[], Awaitable[None]],
     ) -> None:
         super().__init__(host, port, backend)
         self.interceptor = interceptor
         self.hibernate_timer = hibernate_timer
+        self.wake = wake
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
         self.hibernate_timer.cancel()
         self.in_flight_requests += 1
         try:
+            if not self.awake.is_set():
+                await self.wake()
             await self.awake.wait()
             if request.path in CHAT_COMPLETIONS_PATHS:
                 return await self._handle_chat_completions(request)

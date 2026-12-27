@@ -47,15 +47,22 @@ class App:
             backend,
             interceptor,
             app.hibernate_timer,
+            app.wake,
         )
         return app
+
+    async def wake(self) -> None:
+        await self.backend.start()
+        self.proxy.awake.set()
 
     def _on_hibernate_timer(self) -> None:
         self.proxy.hibernate()
 
     async def _hibernate_when_expired(self) -> None:
-        await self.hibernate_timer.expired.wait()
-        await self.hibernate()
+        while True:
+            await self.hibernate_timer.expired.wait()
+            self.hibernate_timer.expired.clear()
+            await self.hibernate()
 
     async def hibernate(self) -> None:
         self.proxy.hibernate()
