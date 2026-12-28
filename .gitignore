@@ -1,4 +1,5 @@
 KNOWLEDGE.md
+.vscode/
 
 __pycache__/
 *.py[cod]
