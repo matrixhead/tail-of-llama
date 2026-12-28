@@ -64,10 +64,6 @@ path = "backends/b1-72a780e/llama-server"
   injected by the supervisor; do not set them.
 - Precedence is CLI flag > file > default. `--config PATH` selects another file, a
   missing file means defaults, and unknown keys are rejected.
-- Plugins may also live in the working directory as packages under `plugins/` (folder
-  name is the plugin `NAME` with `-` replaced by `_`, class exposed from its
-  `__init__.py`); they are discovered alongside installed plugins and selected by the
-  same `store_plugin`/`client_plugins` names.
 
 ## Install
 
