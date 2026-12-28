@@ -1,6 +1,6 @@
 from aiohttp import web
 
-from llama_prefix_cache.client import Client
+from tail_of_llama.client import Client
 
 
 class OpenCodeClient(Client):

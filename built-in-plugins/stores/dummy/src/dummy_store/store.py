@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from llama_prefix_cache.store import StorePlugin
+from tail_of_llama.store import StorePlugin
 
 
 class DummyStorePlugin(StorePlugin):

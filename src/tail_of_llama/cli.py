@@ -20,7 +20,7 @@ COMMANDS = {
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="llama-prefix-cache",
+        prog="tail-of-llama",
         description="Persistent, restart-safe prefix caching for stock llama.cpp.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")

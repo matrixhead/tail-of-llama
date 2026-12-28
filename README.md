@@ -1,11 +1,11 @@
-# llama-prefix-cache
+# tail-of-llama
 
 Persistent, restart-safe prefix caching for **stock** [`llama.cpp`](https://github.com/ggml-org/llama.cpp)
 servers.
 
 Agentic clients re-send the same large block of tool definitions and system prompt on every
 turn. On a laptop GPU that block is the dominant cost of the first token — and it is paid
-again after every restart. `llama-prefix-cache` sits in front of `llama-server`, stores the
+again after every restart. `tail-of-llama` sits in front of `llama-server`, stores the
 expensive state on disk, and puts it back before the model starts working.
 
 No patches, no forks, no custom `llama.cpp` build.
@@ -31,28 +31,28 @@ No patches, no forks, no custom `llama.cpp` build.
 Once published:
 
 ```sh
-uv tool install llama-prefix-cache
+uv tool install tail-of-llama
 # or add it to a project
-uv add llama-prefix-cache
+uv add tail-of-llama
 ```
 
 Until then, run it from a checkout:
 
 ```sh
 uv sync
-uv run llama-prefix-cache --help
+uv run tail-of-llama --help
 ```
 
 ## Usage
 
 ```sh
-llama-prefix-cache serve
+tail-of-llama serve
 ```
 
 To clear the cache database and saved slot files:
 
 ```sh
-llama-prefix-cache reset
+tail-of-llama reset
 ```
 
 The project works in the current directory: the default config is `./config.toml`, the default
@@ -94,9 +94,9 @@ path and restarting. Release trees are gitignored.
 Planned:
 
 ```sh
-llama-prefix-cache status
-llama-prefix-cache warm
-llama-prefix-cache prune --dry-run
+tail-of-llama status
+tail-of-llama warm
+tail-of-llama prune --dry-run
 ```
 
 ## Design principles
@@ -124,7 +124,7 @@ make typecheck   # ty check only
 ## Layout
 
 ```
-src/llama_prefix_cache/
+src/tail_of_llama/
   cli.py          command-line entry point
   app.py          plugin wiring
   proxy.py        streaming pass-through proxy

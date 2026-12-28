@@ -10,12 +10,12 @@ class Plugin:
 
 
 def discover() -> dict[str, type]:
-    from llama_prefix_cache.client import Client
-    from llama_prefix_cache.store import StorePlugin
+    from tail_of_llama.client import Client
+    from tail_of_llama.store import StorePlugin
 
     kinds: dict[str, type] = {
-        "llama_prefix_cache.clients": Client,
-        "llama_prefix_cache.stores": StorePlugin,
+        "tail_of_llama.clients": Client,
+        "tail_of_llama.stores": StorePlugin,
     }
     found: dict[str, type] = {}
     for group, base in kinds.items():
