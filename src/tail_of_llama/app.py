@@ -11,7 +11,7 @@ from .hibernation_manager import HibernationManager
 from .interceptor.interceptor import LlamaInterceptor
 from .plugin import load
 from .proxy import LlamaProxy, Proxy
-from .store import Store
+from .store import DefaultStorePlugin, Store
 
 
 class App:
@@ -29,7 +29,12 @@ class App:
         config.path.mkdir(parents=True, exist_ok=True)
         config.db.parent.mkdir(parents=True, exist_ok=True)
         db = Db(config.db)
-        store = Store(load(config.store_plugin)(config.path), backend, db)
+        store_plugin = (
+            DefaultStorePlugin
+            if config.store_plugin is None or config.store_plugin == DefaultStorePlugin.NAME
+            else load(config.store_plugin)
+        )
+        store = Store(store_plugin(config.path), backend, db)
         app = cls()
         app.config = config
         app.clients = {name: load(name)() for name in config.client_plugins}

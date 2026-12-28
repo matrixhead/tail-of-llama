@@ -3094,3 +3094,21 @@
 - **Decision:** `README.md` is replaced with a short description of four things: one working directory holding many `llama.cpp` builds and models with a single `config.toml` selecting one; the persistent prefix cache (`store/` + `cache.db`, longest-prefix restore); idle hibernation; and prompt rewriting marked WIP. It shows the `example/` layout and `config.toml`, the `backend.args` flag rules, precedence, install (`uv sync`), and run (`uv run --project ... serve`, `reset`). The old Why, Design principles, Development, Layout, License, and planned-command sections are dropped.
 - **Rationale:** explicit request for a short, information-dense README that reflects what the tool does now rather than its roadmap.
 - **Status:** documentation only; no code touched.
+
+## 2026-12-28 — Dummy store plugin moves to core as the default
+
+- **Decision:** `DummyStorePlugin` moves from `built-in-plugins/stores/dummy/` into `src/tail_of_llama/store.py` next to `StorePlugin`, keeping `NAME = "dummy"` and identity `save`/`restore`. The config default `store_plugin = "dummy"` stays unchanged, and `discover()` registers the core dummy after entry-point discovery so `load("dummy")` resolves without the `dummy-store` package. The built-in dummy package, its entry point, and the `dummy-store` dependency/source in `pyproject.toml` are removed; `uv.lock` is regenerated.
+- **Rationale:** explicit request: when no store plugin is specified the dummy is the default, so it should be part of core rather than a built-in entry-point package the host might fail to load.
+- **Status:** `make check` and ruff format pass. Verified after `uv sync` uninstalled `dummy-store`: no `tail_of_llama.stores` entry points remain, `load("dummy")` is the core class, unspecified config resolves to `dummy`, and `App.build` injects a core `DummyStorePlugin` at `path`. Uncommitted. Superseded by the rename below.
+
+## 2026-12-28 — Default store plugin is called default, not dummy
+
+- **Decision:** the core store plugin is renamed from `DummyStorePlugin` to `DefaultStorePlugin`: `NAME = "default"`, the config default `store_plugin` is `"default"`, and `README.md`/`example/config.toml` use `"default"`. Discovery registers the core default under that name; `"dummy"` no longer resolves. Identity `save`/`restore` behavior is unchanged.
+- **Rationale:** explicit request.
+- **Status:** `make check` and ruff format pass. Verified: `load("default")` is the core class, unspecified config resolves to `default`, `App.build` injects a `DefaultStorePlugin`, and `load("dummy")` raises `LookupError`. Uncommitted. The discovery registration is superseded below.
+
+## 2026-12-28 — Default store plugin is not discovered
+
+- **Decision:** `discover()` registers only entry-point plugins again; the core `DefaultStorePlugin` is not seeded into it, so `load("default")` raises `LookupError`. `Config.store_plugin` is now `str | None` with `None` as the unspecified default, and `App.build` instantiates `DefaultStorePlugin` directly when the config value is `None` or `"default"`, otherwise loading the named entry-point plugin. `NAME`, identity `save`/`restore`, and the core location are unchanged.
+- **Rationale:** explicit request: the default store plugin is part of the code, so it needs no discovery.
+- **Status:** `make check` and ruff format pass. Verified: `"default"` is absent from `discover()` (open-code still found), unspecified config builds with a directly instantiated `DefaultStorePlugin`, explicit `"default"` does too, and an unknown name still raises `LookupError`. Uncommitted.

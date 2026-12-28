@@ -40,7 +40,7 @@ sleeps when idle.
 ```toml
 host = "127.0.0.1"               # proxy listen address
 port = 18080
-store_plugin = "dummy"
+store_plugin = "default"
 client_plugins = []
 path = "store"                   # slot state directory
 db = "cache.db"                  # prefix index

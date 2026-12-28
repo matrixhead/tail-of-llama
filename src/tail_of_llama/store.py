@@ -24,6 +24,16 @@ class StorePlugin(Plugin, ABC):
     def restore(self, id: str) -> str | None: ...
 
 
+class DefaultStorePlugin(StorePlugin):
+    NAME = "default"
+
+    def save(self, filename: str) -> str:
+        return filename
+
+    def restore(self, id: str) -> str | None:
+        return id
+
+
 class RungStorePlugin(StorePlugin):
     NAME = "rung"
 

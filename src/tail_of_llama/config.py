@@ -17,7 +17,7 @@ class BackendConfig:
 class Config:
     host: str
     port: int
-    store_plugin: str
+    store_plugin: str | None
     client_plugins: list[str]
     path: Path
     db: Path
@@ -28,7 +28,7 @@ class Config:
 DEFAULTS: dict[str, Any] = {
     "host": "127.0.0.1",
     "port": 8080,
-    "store_plugin": "dummy",
+    "store_plugin": None,
     "client_plugins": [],
     "path": None,
     "db": None,
@@ -146,7 +146,7 @@ def load(
     return Config(
         host=str(values["host"]),
         port=int(values["port"]),
-        store_plugin=str(values["store_plugin"]),
+        store_plugin=str(values["store_plugin"]) if values["store_plugin"] is not None else None,
         client_plugins=list(values["client_plugins"]),
         path=Path(values["path"]).expanduser(),
         db=Path(values["db"]).expanduser() if values["db"] is not None else default_db_path(),
