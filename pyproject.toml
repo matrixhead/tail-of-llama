@@ -1,5 +1,5 @@
 [project]
-name = "tail-of-llama"
+name = "tail-of-the-llama"
 version = "0.1.0"
 description = "Persistent, restart-safe prefix caching for stock llama.cpp servers."
 readme = "README.md"
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-tail-of-llama = "tail_of_llama.cli:main"
+tail-of-the-llama = "tail_of_the_llama.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -40,7 +40,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["tail_of_llama"]
+known-first-party = ["tail_of_the_llama"]
 
 [tool.ruff.format]
 docstring-code-format = true

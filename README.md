@@ -1,4 +1,4 @@
-# tail-of-llama
+# tail-of-the-llama
 
 Runs and manages a [`llama-server`](https://github.com/ggml-org/llama.cpp) for you:
 one config picks the build and model, the KV cache survives restarts, and the server
@@ -77,8 +77,8 @@ uv sync
 
 ```sh
 cd /path/to/workdir
-uv run --project /path/to/tail-of-llama tail-of-llama serve
+uv run --project /path/to/tail-of-the-llama tail-of-the-llama serve
 ```
 
-Point clients at `http://127.0.0.1:18080/v1`. `tail-of-llama reset` deletes `cache.db`
+Point clients at `http://127.0.0.1:18080/v1`. `tail-of-the-llama reset` deletes `cache.db`
 and everything in `store/`.

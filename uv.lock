@@ -624,7 +624,7 @@ wheels = [
 ]
 
 [[package]]
-name = "tail-of-llama"
+name = "tail-of-the-llama"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

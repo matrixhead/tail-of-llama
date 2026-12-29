@@ -1,4 +1,4 @@
-from tail_of_llama.store import StorePlugin
+from tail_of_the_llama.store import StorePlugin
 
 
 class DummyStorePlugin(StorePlugin):

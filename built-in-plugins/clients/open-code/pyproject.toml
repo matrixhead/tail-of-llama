@@ -1,10 +1,10 @@
 [project]
 name = "open-code"
 version = "0.1.0"
-description = "OpenCode client plugin for tail-of-llama."
+description = "OpenCode client plugin for tail-of-the-llama."
 requires-python = ">=3.11"
 
-[project.entry-points."tail_of_llama.clients"]
+[project.entry-points."tail_of_the_llama.clients"]
 open-code = "open_code:OpenCodeClient"
 
 [build-system]

@@ -3118,3 +3118,15 @@
 - **Decision:** in addition to installed entry-point plugins, `discover()` scans package folders under `<cwd>/plugins/` (folder name is the plugin `NAME` with `-` replaced by `_`, exactly one `Plugin` subclass exposed from the package `__init__.py`). The plugins directory is inserted at the front of `sys.path` only for the scan; folders shadowing standard library modules, duplicates, non-plugins, and broken packages are warn-skipped. Local plugins register after entry-point plugins and override them by `NAME`; selection is unchanged via `store_plugin`/`client_plugins`, and the core default store plugin remains directly instantiated by `App.build`.
 - **Rationale:** explicit request for a plugin folder inside the working directory, with package folders agreed as the layout.
 - **Status:** `make check` and ruff format pass. Verified manually in a temporary working directory: a local client (`foo-bar`) and store (`baz-store`, class in a submodule re-exported from `__init__.py`) build through `App.build`; broken, non-plugin, stdlib-shadow (`json`), and installed-shadow (`open_code`) folders are warn-skipped with stdlib `json` intact and `sys.path` restored. Uncommitted.
+
+## 2026-12-29 — Rename project to tail-of-the-llama
+
+- **Decision:** renamed the project, Python package, CLI command, plugin entry-point groups, and docs from `tail-of-llama` / `tail_of_llama` to `tail-of-the-llama` / `tail_of_the_llama`. Supersedes the 2026-12-28 rename to `tail-of-llama`.
+- **Rationale:** explicit request.
+- **Status:** `make check` and ruff format pass. Verified after `uv sync`: `tail-of-the-llama --version`/`--help` work, `discover()` still finds `open-code` under `tail_of_the_llama.clients`, and the old `tail_of_llama` module no longer imports. `uv.lock` regenerated. Uncommitted.
+
+## 2026-12-29 — Rename checkout folder and GitHub repository to tail-of-the-llama
+
+- **Decision:** the local checkout moves from `tail-of-llama/` to `tail-of-the-llama/`, and the GitHub repository `matrixhead/tail-of-llama` is renamed to `matrixhead/tail-of-the-llama` via `gh repo rename`; the `origin` remote URL is updated to match. Extends the `tail-of-the-llama` rename above to the folder and remote.
+- **Rationale:** explicit request.
+- **Status:** `.venv` and caches rebuilt in the new location (`uv sync`); `make check` and `tail-of-the-llama --version` pass, and `git ls-remote origin` resolves at the new URL. Code changes remain uncommitted/unpushed.

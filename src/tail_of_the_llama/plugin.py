@@ -14,12 +14,12 @@ class Plugin:
 
 
 def discover() -> dict[str, type]:
-    from tail_of_llama.client import Client
-    from tail_of_llama.store import StorePlugin
+    from tail_of_the_llama.client import Client
+    from tail_of_the_llama.store import StorePlugin
 
     kinds: dict[str, type] = {
-        "tail_of_llama.clients": Client,
-        "tail_of_llama.stores": StorePlugin,
+        "tail_of_the_llama.clients": Client,
+        "tail_of_the_llama.stores": StorePlugin,
     }
     found: dict[str, type] = {}
     for group, base in kinds.items():
