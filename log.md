@@ -3238,3 +3238,9 @@
 - **Decision:** removed `_unpack_tokens`; `Db.oldest()` returns the stored `prefix` BLOB and `id`, and `Db.delete_prefix(prefix: bytes)` deletes directly by primary key. `Store.prune_lru()` passes the BLOB through without token round-tripping. `Db.delete(tokens)` is replaced by `delete_prefix`.
 - **Rationale:** explicit request; LRU selection already yields the packed prefix key, so unpacking tokens back and repacking them to delete was unnecessary.
 - **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Delete saved slots engulfed by a new save
+
+- **Decision:** after a save is stored, `Store.drain_save_requests()` queries `Db.prefixes_of(tokens)` (all stored prefixes of the new token sequence, including an exact match) and deletes each old row with `plugin.delete(old_id)` (skipped when `old_id == saved.id`) plus `Db.delete_prefix(prefix)` before inserting the new row. Added `Db.prefixes_of(tokens) -> list[tuple[bytes, str]]`.
+- **Rationale:** explicit request; a newly saved longer prefix makes any previously saved shorter prefix of the same sequence redundant, so its slot file and DB row are removed immediately instead of waiting for LRU pruning.
+- **Status:** `make check` passes; smoke-checked with a temp store/db that saving `[1,2,3]` deletes `[1,2]`, saving `[1,2,3,4]` deletes `[1,2,3]`, and non-prefix `[4]` survives. Uncommitted.

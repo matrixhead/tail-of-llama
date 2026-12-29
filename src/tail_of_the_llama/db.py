@@ -97,6 +97,15 @@ class Db:
         ).fetchone()
         return (row[0], row[1]) if row else None
 
+    def prefixes_of(self, tokens: Sequence[int]) -> list[tuple[bytes, str]]:
+        packed = _pack_tokens(tokens)
+        rows = self.connection.execute(
+            "SELECT prefix, id FROM prefixes "
+            "WHERE prefix <= ? AND substr(?, 1, length(prefix)) = prefix",
+            (packed, packed),
+        ).fetchall()
+        return [(row[0], row[1]) for row in rows]
+
     def delete_prefix(self, prefix: bytes) -> None:
         self.connection.execute("DELETE FROM prefixes WHERE prefix = ?", (prefix,))
         self.connection.commit()

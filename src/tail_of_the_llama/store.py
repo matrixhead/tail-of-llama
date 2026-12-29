@@ -108,6 +108,10 @@ class Store:
             try:
                 filename = await self.backend.save(request.slot)
                 saved = self.plugin.save(filename)
+                for prefix, old_id in self.db.prefixes_of(request.tokens):
+                    if old_id != saved.id:
+                        self.plugin.delete(old_id)
+                    self.db.delete_prefix(prefix)
                 self.db.put(
                     request.tokens,
                     saved.id,
