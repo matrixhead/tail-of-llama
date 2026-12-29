@@ -84,10 +84,23 @@ class Store:
             group.create_task(self.prune_lru())
 
     async def prune_lru(self) -> None:
+        limit = MAX_STORE_SIZE_GB * 1024**3
         while True:
             await asyncio.sleep(PRUNE_INTERVAL_SECONDS)
             await self.save_requests.join()
-            ...
+            size = sum(
+                path.stat().st_size
+                for path in self.plugin.path.rglob("*")
+                if path.is_file()
+            )
+            while size > limit:
+                oldest = self.db.oldest()
+                if oldest is None:
+                    break
+                prefix, plugin_id = oldest
+                deleted = self.plugin.delete(plugin_id)
+                self.db.delete_prefix(prefix)
+                size -= deleted
 
     async def drain_save_requests(self) -> None:
         while True:

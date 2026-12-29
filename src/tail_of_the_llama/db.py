@@ -91,6 +91,12 @@ class Db:
         )
         self.connection.commit()
 
-    def delete(self, tokens: Sequence[int]) -> None:
-        self.connection.execute("DELETE FROM prefixes WHERE prefix = ?", (_pack_tokens(tokens),))
+    def oldest(self) -> tuple[bytes, str] | None:
+        row = self.connection.execute(
+            "SELECT prefix, id FROM prefixes ORDER BY last_used ASC LIMIT 1"
+        ).fetchone()
+        return (row[0], row[1]) if row else None
+
+    def delete_prefix(self, prefix: bytes) -> None:
+        self.connection.execute("DELETE FROM prefixes WHERE prefix = ?", (prefix,))
         self.connection.commit()

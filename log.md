@@ -3226,3 +3226,15 @@
 - **Decision:** `StorePlugin` gains abstract `delete(self, id: str) -> int`, returning the number of bytes freed. `DefaultStorePlugin` and the example dummy plugin unlink `path / id`, return the file's `st_size` before unlinking, and return `0` when the file is missing.
 - **Rationale:** explicit request; store plugins report the effective deleted size for pruning/size accounting.
 - **Status:** `make check` passes; smoke-checked delete size and missing-file `0`. Uncommitted.
+
+## 2026-12-29 — Implement prune_lru eviction loop
+
+- **Decision:** `Store.prune_lru()` now measures the store folder's file sizes (`plugin.path.rglob("*")`), compares against `MAX_STORE_SIZE_GB * 1024**3`, and while over the limit deletes the oldest DB row one by one: `plugin.delete(id)` reports bytes freed, `Db.delete(tokens)` removes the row, and the freed bytes are subtracted from the measured size until it reaches the limit (or the DB is empty). Added `Db.oldest()` returning `(tokens, id)` ordered by `last_used ASC` (with `_unpack_tokens`).
+- **Rationale:** explicit request; LRU eviction loop to keep store under the configured size.
+- **Status:** `make check` passes; smoke-checked eviction order and stop threshold on a temp store/db. Uncommitted.
+
+## 2026-12-29 — Delete LRU rows by packed prefix
+
+- **Decision:** removed `_unpack_tokens`; `Db.oldest()` returns the stored `prefix` BLOB and `id`, and `Db.delete_prefix(prefix: bytes)` deletes directly by primary key. `Store.prune_lru()` passes the BLOB through without token round-tripping. `Db.delete(tokens)` is replaced by `delete_prefix`.
+- **Rationale:** explicit request; LRU selection already yields the packed prefix key, so unpacking tokens back and repacking them to delete was unnecessary.
+- **Status:** `make check` passes. Uncommitted.
