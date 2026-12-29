@@ -3178,3 +3178,9 @@
 - **Decision:** renamed `Store.prune()` to `Store.prune_lru()` and updated the task created in `Store.run()`.
 - **Rationale:** explicit request; makes the intended LRU eviction policy explicit in the name.
 - **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Add last_used column to prefixes
+
+- **Decision:** `prefixes` gains `last_used INTEGER NOT NULL` storing `time.time_ns()`. `Db.put` writes the current time on insert/upsert, and `Db.find` bumps `last_used` on the matched prefix row. No migration is provided; the existing test `cache.db` and all slot files under the test `store/` were deleted (`.gitkeep` kept).
+- **Rationale:** explicit request; recency tracking is the basis for LRU pruning, and old data was accepted as disposable rather than migrated.
+- **Status:** `make check` passes; smoke-checked put/find/miss on a temp db. Uncommitted.

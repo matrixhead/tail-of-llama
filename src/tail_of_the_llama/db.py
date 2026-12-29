@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -10,7 +11,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS prefixes (
     prefix BLOB PRIMARY KEY,
     id TEXT NOT NULL,
-    meta TEXT NOT NULL CHECK (json_valid(meta))
+    meta TEXT NOT NULL CHECK (json_valid(meta)),
+    last_used INTEGER NOT NULL
 )
 """
 
@@ -60,18 +62,26 @@ class Db:
     def find(self, tokens: Sequence[int]) -> tuple[str, SlotMeta] | None:
         packed = _pack_tokens(tokens)
         row = self.connection.execute(
-            "SELECT id, meta FROM prefixes "
+            "SELECT prefix, id, meta FROM prefixes "
             "WHERE prefix <= ? AND substr(?, 1, length(prefix)) = prefix "
             "ORDER BY prefix DESC LIMIT 1",
             (packed, packed),
         ).fetchone()
-        return (row[0], SlotMeta.from_json(row[1])) if row else None
+        if not row:
+            return None
+        self.connection.execute(
+            "UPDATE prefixes SET last_used = ? WHERE prefix = ?",
+            (time.time_ns(), row[0]),
+        )
+        self.connection.commit()
+        return (row[1], SlotMeta.from_json(row[2]))
 
     def put(self, tokens: Sequence[int], id: str, meta: SlotMeta) -> None:
         self.connection.execute(
-            "INSERT INTO prefixes (prefix, id, meta) VALUES (?, ?, ?) "
-            "ON CONFLICT(prefix) DO UPDATE SET id = excluded.id, meta = excluded.meta",
-            (_pack_tokens(tokens), id, meta.to_json()),
+            "INSERT INTO prefixes (prefix, id, meta, last_used) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(prefix) DO UPDATE SET id = excluded.id, meta = excluded.meta, "
+            "last_used = excluded.last_used",
+            (_pack_tokens(tokens), id, meta.to_json(), time.time_ns()),
         )
         self.connection.commit()
 
