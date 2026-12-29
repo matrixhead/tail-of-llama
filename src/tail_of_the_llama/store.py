@@ -9,6 +9,8 @@ from .backend.llama import LlamaBackend
 from .db import Db, SlotMeta
 from .plugin import Plugin
 
+PRUNE_INTERVAL_SECONDS = 300.0
+
 
 class StorePlugin(Plugin, ABC):
     def __init__(self, path: Path) -> None:
@@ -73,9 +75,13 @@ class Store:
     async def run(self) -> None:
         async with asyncio.TaskGroup() as group:
             group.create_task(self.drain_save_requests())
-            group.create_task(self.prune())
+            group.create_task(self.prune_lru())
 
-    async def prune(self) -> None: ...
+    async def prune_lru(self) -> None:
+        while True:
+            await asyncio.sleep(PRUNE_INTERVAL_SECONDS)
+            await self.save_requests.join()
+            ...
 
     async def drain_save_requests(self) -> None:
         while True:

@@ -3160,3 +3160,21 @@
 - **Decision:** removed the `TYPE_CHECKING` guard around `LlamaBackend` in `store.py` and imported it at top level.
 - **Rationale:** the earlier circular-import reason no longer applies; `store.py` → `backend.llama` has no runtime cycle back to `store`.
 - **Status:** `make check` passes and importing `store`/`app` succeeds. Uncommitted.
+
+## 2026-12-29 — Store.prune runs on a five-minute interval
+
+- **Decision:** `Store.prune()` now loops forever, awaiting `asyncio.sleep(PRUNE_INTERVAL_SECONDS)` (300 seconds) before each pass; the pass itself remains a `...` stub.
+- **Rationale:** explicit request; pruning does not need to run continuously, so it sleeps between attempts until the real pruning logic is added.
+- **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Store.prune waits for save queue to drain
+
+- **Decision:** before each pruning pass, `Store.prune()` now awaits `self.save_requests.join()`, so it waits until no save request is queued or in flight.
+- **Rationale:** explicit request; avoid pruning while saves are pending until race handling is designed.
+- **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Rename Store.prune to Store.prune_lru
+
+- **Decision:** renamed `Store.prune()` to `Store.prune_lru()` and updated the task created in `Store.run()`.
+- **Rationale:** explicit request; makes the intended LRU eviction policy explicit in the name.
+- **Status:** `make check` passes. Uncommitted.
