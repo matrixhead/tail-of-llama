@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from abc import ABC, abstractmethod
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -58,12 +59,21 @@ class SaveRequest:
     tokens: list[int]
 
 
+class SaveRequestQueue(asyncio.Queue[SaveRequest]):
+    _queue: deque[SaveRequest]
+
+    def is_engulfed(self, request: SaveRequest) -> bool:
+        return any(
+            newer.tokens[: len(request.tokens)] == request.tokens for newer in self._queue
+        )
+
+
 class Store:
     def __init__(self, plugin: StorePlugin, backend: LlamaBackend, db: Db) -> None:
         self.plugin = plugin
         self.backend = backend
         self.db = db
-        self.save_requests: asyncio.Queue[SaveRequest] = asyncio.Queue()
+        self.save_requests = SaveRequestQueue()
 
     async def hibernate(self) -> None:
         self.cancel_save_requests()
@@ -106,6 +116,8 @@ class Store:
         while True:
             request = await self.save_requests.get()
             try:
+                if self.save_requests.is_engulfed(request):
+                    continue
                 filename = await self.backend.save(request.slot)
                 saved = self.plugin.save(filename)
                 for prefix, old_id in self.db.prefixes_of(request.tokens):

@@ -3244,3 +3244,9 @@
 - **Decision:** after a save is stored, `Store.drain_save_requests()` queries `Db.prefixes_of(tokens)` (all stored prefixes of the new token sequence, including an exact match) and deletes each old row with `plugin.delete(old_id)` (skipped when `old_id == saved.id`) plus `Db.delete_prefix(prefix)` before inserting the new row. Added `Db.prefixes_of(tokens) -> list[tuple[bytes, str]]`.
 - **Rationale:** explicit request; a newly saved longer prefix makes any previously saved shorter prefix of the same sequence redundant, so its slot file and DB row are removed immediately instead of waiting for LRU pruning.
 - **Status:** `make check` passes; smoke-checked with a temp store/db that saving `[1,2,3]` deletes `[1,2]`, saving `[1,2,3,4]` deletes `[1,2,3]`, and non-prefix `[4]` survives. Uncommitted.
+
+## 2026-12-30 — Skip queued saves engulfed by newer requests
+
+- **Decision:** `Store` uses `SaveRequestQueue(asyncio.Queue[SaveRequest])` with `is_engulfed(request)` checking whether any request still waiting in the queue has `request.tokens` as a token prefix. `Store.drain_save_requests()` skips a picked request when `is_engulfed()` is true, releasing its slot and marking the queue item done via the existing `finally`.
+- **Rationale:** explicit request; if a newer queued save already extends the picked request's prefix, saving the shorter one only to delete it when the newer save completes is wasted work.
+- **Status:** `make check` passes; smoke-checked with a temp store/db that queued `[1,2]` followed by `[1,2,3]` and `[4,5]` saves only slots 1 and 2, releases all slots, and leaves only the longer/newer rows. Uncommitted.
