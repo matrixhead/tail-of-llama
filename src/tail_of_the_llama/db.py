@@ -25,10 +25,15 @@ def _is_str(value: object) -> bool:
     return isinstance(value, str)
 
 
+def _is_size(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 @dataclass(frozen=True)
 class SlotMeta:
     build_info: str
     plugin: str
+    effective_size: int
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
@@ -41,6 +46,7 @@ class SlotMeta:
         checks: dict[str, Callable[[object], bool]] = {
             "build_info": _is_str,
             "plugin": _is_str,
+            "effective_size": _is_size,
         }
         unknown = sorted(data.keys() - checks.keys())
         if unknown:

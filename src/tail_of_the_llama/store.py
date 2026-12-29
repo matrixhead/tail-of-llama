@@ -10,6 +10,13 @@ from .db import Db, SlotMeta
 from .plugin import Plugin
 
 PRUNE_INTERVAL_SECONDS = 300.0
+MAX_STORE_SIZE_GB = 7.0
+
+
+@dataclass(frozen=True)
+class SaveResult:
+    id: str
+    effective_size: int
 
 
 class StorePlugin(Plugin, ABC):
@@ -17,7 +24,7 @@ class StorePlugin(Plugin, ABC):
         self.path = path
 
     @abstractmethod
-    def save(self, filename: str) -> str: ...
+    def save(self, filename: str) -> SaveResult: ...
 
     @abstractmethod
     def restore(self, id: str) -> str | None: ...
@@ -26,24 +33,11 @@ class StorePlugin(Plugin, ABC):
 class DefaultStorePlugin(StorePlugin):
     NAME = "default"
 
-    def save(self, filename: str) -> str:
-        return filename
+    def save(self, filename: str) -> SaveResult:
+        return SaveResult(filename, (self.path / filename).stat().st_size)
 
     def restore(self, id: str) -> str | None:
         return id
-
-
-class RungStorePlugin(StorePlugin):
-    NAME = "rung"
-
-    def __init__(self, path: Path, rung_enabled: bool = True) -> None:
-        super().__init__(path)
-
-    def save(self, filename: str) -> str:
-        raise NotImplementedError
-
-    def restore(self, id: str) -> str | None:
-        raise NotImplementedError
 
 
 @dataclass
@@ -88,13 +82,14 @@ class Store:
             request = await self.save_requests.get()
             try:
                 filename = await self.backend.save(request.slot)
-                plugin_id = self.plugin.save(filename)
+                saved = self.plugin.save(filename)
                 self.db.put(
                     request.tokens,
-                    plugin_id,
+                    saved.id,
                     SlotMeta(
                         build_info=self.backend.process.info.build_info,
                         plugin=self.plugin.NAME,
+                        effective_size=saved.effective_size,
                     ),
                 )
             finally:

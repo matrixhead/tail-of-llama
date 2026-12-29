@@ -3184,3 +3184,39 @@
 - **Decision:** `prefixes` gains `last_used INTEGER NOT NULL` storing `time.time_ns()`. `Db.put` writes the current time on insert/upsert, and `Db.find` bumps `last_used` on the matched prefix row. No migration is provided; the existing test `cache.db` and all slot files under the test `store/` were deleted (`.gitkeep` kept).
 - **Rationale:** explicit request; recency tracking is the basis for LRU pruning, and old data was accepted as disposable rather than migrated.
 - **Status:** `make check` passes; smoke-checked put/find/miss on a temp db. Uncommitted.
+
+## 2026-12-29 — Add MAX_STORE_SIZE_GB constant
+
+- **Decision:** added `MAX_STORE_SIZE_GB = 50.0` in `store.py` next to `PRUNE_INTERVAL_SECONDS`, not yet used by `prune_lru`.
+- **Rationale:** explicit request for a maximum store size in GB as a constant; 50 GB chosen as a placeholder.
+- **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Set MAX_STORE_SIZE_GB to 7
+
+- **Decision:** `MAX_STORE_SIZE_GB` changed from `50.0` to `7.0`.
+- **Rationale:** explicit request.
+- **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Store plugins report effective size in its own column
+
+- **Decision:** `StorePlugin.save` now returns `(id, effective_size)` (bytes), so every store plugin reports the effective stored size. `DefaultStorePlugin` (and the example dummy plugin) report the saved file's `st_size`; `RungStorePlugin` keeps raising `NotImplementedError`. The size is stored in a new `prefixes.effective_size INTEGER NOT NULL CHECK (effective_size >= 0)` column, not in `SlotMeta` JSON, and `Db.put` takes it as an argument. No migration; existing data is disposable.
+- **Rationale:** explicit request; all plugins report effective size, but it is store bookkeeping rather than plugin metadata, so it belongs in its own column.
+- **Status:** `make check` passes; smoke-checked plugin size report, `Db.put`/`find`, and column storage on a temp db. Uncommitted.
+
+## 2026-12-29 — Effective size lives in SlotMeta JSON
+
+- **Decision:** supersedes the `effective_size` column from the previous entry. `SlotMeta` gains `effective_size: int` validated as a non-negative non-bool integer, stored in the `meta` JSON; the `prefixes` table returns to `prefix`/`id`/`meta`/`last_used`, and `Db.put(tokens, id, meta)` no longer takes a size argument. All store plugins still report effective size via `save() -> (id, effective_size)`.
+- **Rationale:** explicit request; effective size belongs in `meta`, not its own column.
+- **Status:** `make check` passes; smoke-checked meta JSON round-trip and column set on a temp db. Uncommitted.
+
+## 2026-12-29 — SaveResult dataclass for StorePlugin.save
+
+- **Decision:** `StorePlugin.save` now returns a frozen `SaveResult(id: str, effective_size: int)` dataclass instead of a `(id, effective_size)` tuple; `DefaultStorePlugin`, `RungStorePlugin`, the example dummy plugin, and `Store.drain_save_requests` use it.
+- **Rationale:** explicit request for a struct instead of a tuple.
+- **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Remove unused RungStorePlugin
+
+- **Decision:** removed `RungStorePlugin` from `store.py`; it was only a `NotImplementedError` stub with no references in the codebase or plugins.
+- **Rationale:** explicit request to remove the unused class.
+- **Status:** `make check` passes. Uncommitted.
