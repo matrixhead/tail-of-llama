@@ -33,7 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--config", type=Path, help="config file")
         if name == "serve":
             command.add_argument("--host", help="listen address (default: 127.0.0.1)")
-            command.add_argument("--port", type=int, help="listen port (default: 8080)")
+            command.add_argument("--port", type=int, help="listen port (default: 7071)")
             command.add_argument("--backend", type=Path, help="llama-server binary path")
             command.add_argument(
                 "--backend-arg",

@@ -3136,3 +3136,9 @@
 - **Decision:** `totl` becomes the primary CLI command (`[project.scripts]`), with `tail-of-the-llama` kept as an alias to the same `main`. The argparse `prog` is derived from the invoked name (`totl` when run as `python -m tail_of_the_llama`), so help/version follow the command used. `README.md` and `AGENTS.md` use `totl`. The project, distribution, Python package, and plugin entry-point groups stay `tail-of-the-llama` / `tail_of_the_llama`.
 - **Rationale:** explicit request for the short abbreviation as the CLI name; no common CLI tool named `totl` was found.
 - **Status:** `make check` passes. Verified after `uv sync`: `totl --version`/`--help` show `totl`, `tail-of-the-llama --version` still works as the alias, and `python -m tail_of_the_llama --version` reports `totl`. Uncommitted.
+
+## 2026-12-29 — Default port is 7071
+
+- **Decision:** the proxy listen port default changes from `8080` (code) / `18080` (example and README) to `7071` — leetspeak for TOTL (7=T, 0=O, 7=T, 1=L) — in `config.py` `DEFAULTS`, the `cli.py` `--port` help text, `example/config.toml`, and `README.md`. The backend fallback port (`8081`) is unchanged. The local test folder's `config.toml` still uses `8082` (matched to pi's `qwen-local` provider) and is untouched.
+- **Rationale:** explicit request; 7071 is the name-derived port despite also being the Azure Functions Core Tools local default and the Zimbra admin port, neither of which collides on a `127.0.0.1`-only listener unless co-hosted.
+- **Status:** `make check` passes; `totl serve --help` shows `(default: 7071)` and `load()` with no port resolves to `7071`. No `8080`/`18080` remain in tracked code/docs outside historical `log.md` entries. Uncommitted.

@@ -27,7 +27,7 @@ class Config:
 
 DEFAULTS: dict[str, Any] = {
     "host": "127.0.0.1",
-    "port": 8080,
+    "port": 7071,
     "store_plugin": None,
     "client_plugins": [],
     "path": None,

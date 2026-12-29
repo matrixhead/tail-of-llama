@@ -39,7 +39,7 @@ sleeps when idle.
 
 ```toml
 host = "127.0.0.1"               # proxy listen address
-port = 18080
+port = 7071
 store_plugin = "default"
 client_plugins = []
 path = "store"                   # slot state directory
@@ -80,5 +80,5 @@ cd /path/to/workdir
 uv run --project /path/to/tail-of-the-llama totl serve
 ```
 
-Point clients at `http://127.0.0.1:18080/v1`. `totl reset` deletes `cache.db`
+Point clients at `http://127.0.0.1:7071/v1`. `totl reset` deletes `cache.db`
 and everything in `store/`.
