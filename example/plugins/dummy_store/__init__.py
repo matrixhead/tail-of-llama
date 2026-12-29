@@ -9,3 +9,12 @@ class DummyStorePlugin(StorePlugin):
 
     def restore(self, id: str) -> str | None:
         return id
+
+    def delete(self, id: str) -> int:
+        path = self.path / id
+        try:
+            size = path.stat().st_size
+        except FileNotFoundError:
+            return 0
+        path.unlink()
+        return size

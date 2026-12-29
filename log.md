@@ -3220,3 +3220,9 @@
 - **Decision:** removed `RungStorePlugin` from `store.py`; it was only a `NotImplementedError` stub with no references in the codebase or plugins.
 - **Rationale:** explicit request to remove the unused class.
 - **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Add StorePlugin.delete returning deleted size
+
+- **Decision:** `StorePlugin` gains abstract `delete(self, id: str) -> int`, returning the number of bytes freed. `DefaultStorePlugin` and the example dummy plugin unlink `path / id`, return the file's `st_size` before unlinking, and return `0` when the file is missing.
+- **Rationale:** explicit request; store plugins report the effective deleted size for pruning/size accounting.
+- **Status:** `make check` passes; smoke-checked delete size and missing-file `0`. Uncommitted.
