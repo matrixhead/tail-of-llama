@@ -73,6 +73,13 @@ class Store:
             self.save_requests.task_done()
             self.backend.slots.release(request.slot)
 
+    async def run(self) -> None:
+        async with asyncio.TaskGroup() as group:
+            group.create_task(self.drain_save_requests())
+            group.create_task(self.prune())
+
+    async def prune(self) -> None: ...
+
     async def drain_save_requests(self) -> None:
         while True:
             request = await self.save_requests.get()

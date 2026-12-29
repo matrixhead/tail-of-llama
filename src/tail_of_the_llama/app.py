@@ -72,7 +72,7 @@ class App:
             await self.backend.start()
             async with asyncio.TaskGroup() as group:
                 group.create_task(self.proxy.serve())
-                group.create_task(self.store.drain_save_requests())
+                group.create_task(self.store.run())
                 group.create_task(self.backend.supervise())
                 group.create_task(self.hibernation_manager.start())
         finally:

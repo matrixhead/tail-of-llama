@@ -3142,3 +3142,15 @@
 - **Decision:** the proxy listen port default changes from `8080` (code) / `18080` (example and README) to `7071` — leetspeak for TOTL (7=T, 0=O, 7=T, 1=L) — in `config.py` `DEFAULTS`, the `cli.py` `--port` help text, `example/config.toml`, and `README.md`. The backend fallback port (`8081`) is unchanged. The local test folder's `config.toml` still uses `8082` (matched to pi's `qwen-local` provider) and is untouched.
 - **Rationale:** explicit request; 7071 is the name-derived port despite also being the Azure Functions Core Tools local default and the Zimbra admin port, neither of which collides on a `127.0.0.1`-only listener unless co-hosted.
 - **Status:** `make check` passes; `totl serve --help` shows `(default: 7071)` and `load()` with no port resolves to `7071`. No `8080`/`18080` remain in tracked code/docs outside historical `log.md` entries. Uncommitted.
+
+## 2026-12-29 — Store.run owns store background tasks
+
+- **Decision:** `App._run` now starts `Store.run()` instead of `Store.drain_save_requests()`. `Store.run()` opens an internal `asyncio.TaskGroup` and creates `drain_save_requests()` inside it, giving the store a single lifecycle entry point whose internal task composition (e.g. adding pruning later) is the store's concern.
+- **Rationale:** explicit request; App should only launch the store's lifecycle, while Store juggles draining and future pruning internally under the outer TaskGroup's cancellation/error propagation.
+- **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Stub Store.prune task
+
+- **Decision:** `Store.run()`'s internal TaskGroup now also creates `Store.prune()`, added as a no-op `...` stub. Races with saves/restores are explicitly deferred for now.
+- **Rationale:** explicit request to reserve the pruning task slot in the store's internal group without implementing pruning yet.
+- **Status:** `make check` passes. Uncommitted.
