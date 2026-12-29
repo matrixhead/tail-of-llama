@@ -42,6 +42,8 @@ client_plugins = []
 path = "store"                   # slot state directory
 db = "cache.db"                  # prefix index
 hibernate_minutes = 60           # idle time before llama-server is stopped
+prune_interval_seconds = 300.0   # seconds between LRU prune passes
+max_store_size_gb = 7.0          # store size limit in GiB
 
 [backend]
 path = "backends/b1-72a780e/llama-server"

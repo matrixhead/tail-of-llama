@@ -23,6 +23,8 @@ class Config:
     db: Path
     backend: BackendConfig
     hibernate_minutes: float
+    prune_interval_seconds: float
+    max_store_size_gb: float
 
 
 DEFAULTS: dict[str, Any] = {
@@ -34,6 +36,8 @@ DEFAULTS: dict[str, Any] = {
     "db": None,
     "backend": {"path": None, "args": {}},
     "hibernate_minutes": 60.0,
+    "prune_interval_seconds": 300.0,
+    "max_store_size_gb": 7.0,
 }
 
 
@@ -121,6 +125,8 @@ def load(
     backend: Path | None = None,
     backend_args: list[str] | None = None,
     hibernate_minutes: float | None = None,
+    prune_interval_seconds: float | None = None,
+    max_store_size_gb: float | None = None,
 ) -> Config:
     values: dict[str, Any] = {**DEFAULTS, **read(file or default_path())}
     overrides = {
@@ -131,6 +137,8 @@ def load(
         "path": path,
         "db": db,
         "hibernate_minutes": hibernate_minutes,
+        "prune_interval_seconds": prune_interval_seconds,
+        "max_store_size_gb": max_store_size_gb,
     }
     values.update({key: value for key, value in overrides.items() if value is not None})
     if values["path"] is None:
@@ -155,4 +163,6 @@ def load(
             args=args,
         ),
         hibernate_minutes=float(values["hibernate_minutes"]),
+        prune_interval_seconds=float(values["prune_interval_seconds"]),
+        max_store_size_gb=float(values["max_store_size_gb"]),
     )

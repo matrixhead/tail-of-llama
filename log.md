@@ -3250,3 +3250,9 @@
 - **Decision:** `Store` uses `SaveRequestQueue(asyncio.Queue[SaveRequest])` with `is_engulfed(request)` checking whether any request still waiting in the queue has `request.tokens` as a token prefix. `Store.drain_save_requests()` skips a picked request when `is_engulfed()` is true, releasing its slot and marking the queue item done via the existing `finally`.
 - **Rationale:** explicit request; if a newer queued save already extends the picked request's prefix, saving the shorter one only to delete it when the newer save completes is wasted work.
 - **Status:** `make check` passes; smoke-checked with a temp store/db that queued `[1,2]` followed by `[1,2,3]` and `[4,5]` saves only slots 1 and 2, releases all slots, and leaves only the longer/newer rows. Uncommitted.
+
+## 2026-12-30 — Move prune interval and max store size into config
+
+- **Decision:** removed `PRUNE_INTERVAL_SECONDS` and `MAX_STORE_SIZE_GB` constants from `store.py`. Added config keys `prune_interval_seconds` (default `300.0`) and `max_store_size_gb` (default `7.0`) to `Config`, `DEFAULTS`, `config.load()`, and `totl serve` flags `--prune-interval-seconds` / `--max-store-size-gb`; `App.build()` passes them to `Store`, whose `prune_lru()` uses its instance fields. Updated `example/config.toml` and the README config example.
+- **Rationale:** explicit request; prune scheduling and size limit are deployment settings rather than hard-coded constants.
+- **Status:** `make check` passes; verified default and overridden config values load correctly. Uncommitted.

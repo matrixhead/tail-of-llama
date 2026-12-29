@@ -10,9 +10,6 @@ from .backend.llama import LlamaBackend
 from .db import Db, SlotMeta
 from .plugin import Plugin
 
-PRUNE_INTERVAL_SECONDS = 300.0
-MAX_STORE_SIZE_GB = 7.0
-
 
 @dataclass(frozen=True)
 class SaveResult:
@@ -69,10 +66,19 @@ class SaveRequestQueue(asyncio.Queue[SaveRequest]):
 
 
 class Store:
-    def __init__(self, plugin: StorePlugin, backend: LlamaBackend, db: Db) -> None:
+    def __init__(
+        self,
+        plugin: StorePlugin,
+        backend: LlamaBackend,
+        db: Db,
+        prune_interval_seconds: float,
+        max_store_size_gb: float,
+    ) -> None:
         self.plugin = plugin
         self.backend = backend
         self.db = db
+        self.prune_interval_seconds = prune_interval_seconds
+        self.max_store_size_gb = max_store_size_gb
         self.save_requests = SaveRequestQueue()
 
     async def hibernate(self) -> None:
@@ -94,9 +100,9 @@ class Store:
             group.create_task(self.prune_lru())
 
     async def prune_lru(self) -> None:
-        limit = MAX_STORE_SIZE_GB * 1024**3
+        limit = self.max_store_size_gb * 1024**3
         while True:
-            await asyncio.sleep(PRUNE_INTERVAL_SECONDS)
+            await asyncio.sleep(self.prune_interval_seconds)
             await self.save_requests.join()
             size = sum(
                 path.stat().st_size

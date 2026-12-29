@@ -34,7 +34,13 @@ class App:
             if config.store_plugin is None or config.store_plugin == DefaultStorePlugin.NAME
             else load(config.store_plugin)
         )
-        store = Store(store_plugin(config.path), backend, db)
+        store = Store(
+            store_plugin(config.path),
+            backend,
+            db,
+            config.prune_interval_seconds,
+            config.max_store_size_gb,
+        )
         app = cls()
         app.config = config
         app.clients = {name: load(name)() for name in config.client_plugins}

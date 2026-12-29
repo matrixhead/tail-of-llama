@@ -50,6 +50,12 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument(
                 "--hibernate-minutes", type=float, help="idle minutes before hibernation"
             )
+            command.add_argument(
+                "--prune-interval-seconds", type=float, help="seconds between LRU prune passes"
+            )
+            command.add_argument(
+                "--max-store-size-gb", type=float, help="maximum store size in GiB before pruning"
+            )
         if name == "reset":
             command.add_argument("--path", type=Path, help="store directory")
             command.add_argument("--db", type=Path, help="slot index database path")
@@ -100,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
             backend=args.backend,
             backend_args=args.backend_args,
             hibernate_minutes=args.hibernate_minutes,
+            prune_interval_seconds=args.prune_interval_seconds,
+            max_store_size_gb=args.max_store_size_gb,
         )
         App.build(config).run()
         return 0

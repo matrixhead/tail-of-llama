@@ -5,6 +5,8 @@ client_plugins = []
 path = "store"
 db = "cache.db"
 hibernate_minutes = 60
+prune_interval_seconds = 300.0
+max_store_size_gb = 7.0
 
 [backend]
 path = "backends/b1-72a780e/llama-server"
