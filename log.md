@@ -3154,3 +3154,9 @@
 - **Decision:** `Store.run()`'s internal TaskGroup now also creates `Store.prune()`, added as a no-op `...` stub. Races with saves/restores are explicitly deferred for now.
 - **Rationale:** explicit request to reserve the pruning task slot in the store's internal group without implementing pruning yet.
 - **Status:** `make check` passes. Uncommitted.
+
+## 2026-12-29 — Store imports LlamaBackend normally
+
+- **Decision:** removed the `TYPE_CHECKING` guard around `LlamaBackend` in `store.py` and imported it at top level.
+- **Rationale:** the earlier circular-import reason no longer applies; `store.py` → `backend.llama` has no runtime cycle back to `store`.
+- **Status:** `make check` passes and importing `store`/`app` succeeds. Uncommitted.

@@ -4,13 +4,10 @@ import asyncio
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+from .backend.llama import LlamaBackend
 from .db import Db, SlotMeta
 from .plugin import Plugin
-
-if TYPE_CHECKING:
-    from .backend.llama import LlamaBackend
 
 
 class StorePlugin(Plugin, ABC):
