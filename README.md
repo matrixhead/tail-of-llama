@@ -7,18 +7,15 @@ sleeps when idle.
 - **One directory, many setups.** Keep any number of `llama.cpp` builds and models side
   by side; a single `config.toml` selects the binary, the model, and its flags. Switching
   setups is a two-line edit and a restart.
-- **Persistent prefix cache.** After each request the slot's KV state is saved to `store/`
-  and indexed in `cache.db` by token prefix. The next request is tokenized, the longest
-  stored prefix is looked up, and its state is restored into the slot before the request
-  is forwarded, so only the unseen tail is prefilled. Cached state survives restarts.
+- **Persistent prefix cache.** Prompt prefixes persist across restarts.
 - **Hibernation.** After `hibernate_minutes` without requests, `llama-server` is stopped.
-  The next request restarts it, restores the cached prefix, then runs.
+  The next request restarts it, then runs.
 - **Prompt rewriting (WIP).** Client plugins (`client_plugins`, e.g. `open-code`) recognize
   their own requests and may rewrite the rendered prompt before it is tokenized.
 
 ## Layout
 
-`example/` is a ready-to-copy working directory:
+`example/` is a template working directory:
 
 ```
 .
@@ -56,14 +53,6 @@ path = "backends/b1-72a780e/llama-server"
 "--jinja" = true
 "--sleep-idle-seconds" = 60
 ```
-
-- Paths are relative to the working directory. Defaults: `./config.toml`, `./store`,
-  `./cache.db`.
-- `[backend.args]` keys are literal `llama-server` flags: `true` is a bare flag, `false`
-  omits it, a list repeats the flag. `--host`, `--port`, and `--slot-save-path` are
-  injected by the supervisor; do not set them.
-- Precedence is CLI flag > file > default. `--config PATH` selects another file, a
-  missing file means defaults, and unknown keys are rejected.
 
 ## Install
 
