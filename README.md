@@ -77,8 +77,8 @@ uv sync
 
 ```sh
 cd /path/to/workdir
-uv run --project /path/to/tail-of-the-llama tail-of-the-llama serve
+uv run --project /path/to/tail-of-the-llama totl serve
 ```
 
-Point clients at `http://127.0.0.1:18080/v1`. `tail-of-the-llama reset` deletes `cache.db`
+Point clients at `http://127.0.0.1:18080/v1`. `totl reset` deletes `cache.db`
 and everything in `store/`.

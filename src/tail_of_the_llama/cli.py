@@ -19,8 +19,11 @@ COMMANDS = {
 
 
 def build_parser() -> argparse.ArgumentParser:
+    prog = Path(sys.argv[0]).name
+    if prog.startswith("__main__"):
+        prog = "totl"
     parser = argparse.ArgumentParser(
-        prog="tail-of-the-llama",
+        prog=prog,
         description="Persistent, restart-safe prefix caching for stock llama.cpp.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")

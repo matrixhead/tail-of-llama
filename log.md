@@ -3130,3 +3130,9 @@
 - **Decision:** the local checkout moves from `tail-of-llama/` to `tail-of-the-llama/`, and the GitHub repository `matrixhead/tail-of-llama` is renamed to `matrixhead/tail-of-the-llama` via `gh repo rename`; the `origin` remote URL is updated to match. Extends the `tail-of-the-llama` rename above to the folder and remote.
 - **Rationale:** explicit request.
 - **Status:** `.venv` and caches rebuilt in the new location (`uv sync`); `make check` and `tail-of-the-llama --version` pass, and `git ls-remote origin` resolves at the new URL. Code changes remain uncommitted/unpushed.
+
+## 2026-12-29 — CLI command switches to totl
+
+- **Decision:** `totl` becomes the primary CLI command (`[project.scripts]`), with `tail-of-the-llama` kept as an alias to the same `main`. The argparse `prog` is derived from the invoked name (`totl` when run as `python -m tail_of_the_llama`), so help/version follow the command used. `README.md` and `AGENTS.md` use `totl`. The project, distribution, Python package, and plugin entry-point groups stay `tail-of-the-llama` / `tail_of_the_llama`.
+- **Rationale:** explicit request for the short abbreviation as the CLI name; no common CLI tool named `totl` was found.
+- **Status:** `make check` passes. Verified after `uv sync`: `totl --version`/`--help` show `totl`, `tail-of-the-llama --version` still works as the alias, and `python -m tail_of_the_llama --version` reports `totl`. Uncommitted.
