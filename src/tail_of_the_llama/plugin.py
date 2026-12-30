@@ -3,10 +3,17 @@ from __future__ import annotations
 import importlib
 import sys
 import warnings
+from dataclasses import dataclass
 from importlib.metadata import entry_points
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+
+
+@dataclass(frozen=True)
+class PluginFailed:
+    name: str
+    exc: Exception
 
 
 class Plugin:

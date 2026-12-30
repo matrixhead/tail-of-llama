@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
+
+from result import Result
 
 
 @dataclass
@@ -22,7 +24,7 @@ class Backend(ABC, Generic[Request, Response]):
     async def handle(self, request: Request) -> Response: ...
 
     @abstractmethod
-    async def save(self, id: int) -> str: ...
+    async def save(self, id: int) -> Result[str, Any]: ...
 
     @abstractmethod
-    async def restore(self, id: int, filename: str) -> None: ...
+    async def restore(self, id: int, filename: str) -> Result[None, Any]: ...

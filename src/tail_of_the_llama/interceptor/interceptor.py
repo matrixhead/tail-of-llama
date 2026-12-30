@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from aiohttp import web
+from result import Err, Ok
 
 from ..backend.llama import LlamaBackend
 from ..client import Client
@@ -68,7 +69,12 @@ class LlamaInterceptor(Interceptor):
         try:
             body["id_slot"] = selection.slot
             if not selection.warm:
-                await self.store.restore(selection.slot, tokens)
+                match await self.store.restore(selection.slot, tokens):
+                    case Err():
+                        # TODO: log restore failure
+                        pass
+                    case Ok():
+                        pass
         except BaseException:
             self.backend.slots.update(selection.slot, [])
             self.backend.slots.release(selection.slot)

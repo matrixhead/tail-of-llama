@@ -5,8 +5,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from result import Result
+
 from ..backend import Backend
-from .api import LlamaApi, LlamaBackendRequest, LlamaBackendResponse
+from .api import BackendError, LlamaApi, LlamaBackendRequest, LlamaBackendResponse
 from .events import LlamaEventStream
 from .process import LlamaProcess, LlamaProcessInfo
 from .slots import SlotManager
@@ -79,8 +81,8 @@ class LlamaBackend(Backend[LlamaBackendRequest, LlamaBackendResponse]):
     async def props(self) -> dict[str, Any]:
         return await self.api.props()
 
-    async def save(self, id: int) -> str:
+    async def save(self, id: int) -> Result[str, BackendError]:
         return await self.api.save(id)
 
-    async def restore(self, id: int, filename: str) -> None:
-        await self.api.restore(id, filename)
+    async def restore(self, id: int, filename: str) -> Result[None, BackendError]:
+        return await self.api.restore(id, filename)

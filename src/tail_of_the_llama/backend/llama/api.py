@@ -3,10 +3,11 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeAlias
 
 import aiohttp
 from aiohttp import web
+from result import Err, Ok, Result
 
 from ...interceptor.response_processors import (
     ResponseProcessor,
@@ -16,6 +17,19 @@ from ...interceptor.response_processors import (
 from ..backend import BackendRequest, BackendResponse
 
 UNFORWARDED = frozenset({"content-length", "host", "transfer-encoding"})
+
+
+@dataclass(frozen=True)
+class Rejected:
+    exc: aiohttp.ClientResponseError
+
+
+@dataclass(frozen=True)
+class Unreachable:
+    exc: aiohttp.ClientError
+
+
+BackendError: TypeAlias = Unreachable | Rejected
 
 
 def forwardable(headers: Mapping[str, str]) -> dict[str, str]:
@@ -141,26 +155,37 @@ class LlamaApi:
             response.raise_for_status()
             return await response.json()
 
-    async def save(self, id: int) -> str:
+    async def save(self, id: int) -> Result[str, BackendError]:
         filename = f"{uuid.uuid4().hex}.bin"
-        async with (
-            aiohttp.ClientSession() as session,
-            session.post(
-                f"{self.upstream}/slots/{id}",
-                params={"action": "save"},
-                json={"filename": filename},
-            ) as response,
-        ):
-            response.raise_for_status()
-        return filename
+        try:
+            async with (
+                aiohttp.ClientSession() as session,
+                session.post(
+                    f"{self.upstream}/slots/{id}",
+                    params={"action": "save"},
+                    json={"filename": filename},
+                ) as response,
+            ):
+                response.raise_for_status()
+        except aiohttp.ClientResponseError as exc:
+            return Err(Rejected(exc))
+        except aiohttp.ClientError as exc:
+            return Err(Unreachable(exc))
+        return Ok(filename)
 
-    async def restore(self, id: int, filename: str) -> None:
-        async with (
-            aiohttp.ClientSession() as session,
-            session.post(
-                f"{self.upstream}/slots/{id}",
-                params={"action": "restore"},
-                json={"filename": filename},
-            ) as response,
-        ):
-            response.raise_for_status()
+    async def restore(self, id: int, filename: str) -> Result[None, BackendError]:
+        try:
+            async with (
+                aiohttp.ClientSession() as session,
+                session.post(
+                    f"{self.upstream}/slots/{id}",
+                    params={"action": "restore"},
+                    json={"filename": filename},
+                ) as response,
+            ):
+                response.raise_for_status()
+        except aiohttp.ClientResponseError as exc:
+            return Err(Rejected(exc))
+        except aiohttp.ClientError as exc:
+            return Err(Unreachable(exc))
+        return Ok(None)

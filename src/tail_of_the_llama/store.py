@@ -5,10 +5,16 @@ from abc import ABC, abstractmethod
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeAlias
+
+from result import Err, Ok, Result
 
 from .backend.llama import LlamaBackend
-from .db import Db, SlotMeta
-from .plugin import Plugin
+from .backend.llama.api import BackendError
+from .db import Db, DbError, SlotMeta
+from .plugin import Plugin, PluginFailed
+
+StoreError: TypeAlias = BackendError | DbError | PluginFailed
 
 
 @dataclass(frozen=True)
@@ -60,9 +66,7 @@ class SaveRequestQueue(asyncio.Queue[SaveRequest]):
     _queue: deque[SaveRequest]
 
     def is_engulfed(self, request: SaveRequest) -> bool:
-        return any(
-            newer.tokens[: len(request.tokens)] == request.tokens for newer in self._queue
-        )
+        return any(newer.tokens[: len(request.tokens)] == request.tokens for newer in self._queue)
 
 
 class Store:
@@ -104,19 +108,91 @@ class Store:
         while True:
             await asyncio.sleep(self.prune_interval_seconds)
             await self.save_requests.join()
-            size = sum(
-                path.stat().st_size
-                for path in self.plugin.path.rglob("*")
-                if path.is_file()
-            )
+            try:
+                size = sum(
+                    path.stat().st_size for path in self.plugin.path.rglob("*") if path.is_file()
+                )
+            except OSError:
+                # TODO: log prune failure
+                continue
             while size > limit:
-                oldest = self.db.oldest()
-                if oldest is None:
-                    break
-                prefix, plugin_id = oldest
-                deleted = self.plugin.delete(plugin_id)
-                self.db.delete_prefix(prefix)
-                size -= deleted
+                match self.db.oldest():
+                    case Err():
+                        # TODO: log prune failure
+                        break
+                    case Ok(None):
+                        break
+                    case Ok((prefix, plugin_id)):
+                        match self._plugin_delete(plugin_id):
+                            case Err():
+                                # TODO: log prune failure
+                                break
+                            case Ok(deleted):
+                                match self.db.delete_prefix(prefix):
+                                    case Err():
+                                        # TODO: log prune failure
+                                        break
+                                    case Ok():
+                                        size -= deleted
+
+    async def _handle_save_request(self, request: SaveRequest) -> Result[None, StoreError]:
+        match await self.backend.save(request.slot):
+            case Err(err):
+                return Err(err)
+            case Ok(filename):
+                return self._record(request.tokens, filename)
+
+    def _record(self, tokens: list[int], filename: str) -> Result[None, StoreError]:
+        match self._plugin_save(filename):
+            case Err(err):
+                return Err(err)
+            case Ok(saved):
+                return self._replace_engulfed(tokens, saved)
+
+    def _replace_engulfed(self, tokens: list[int], saved: SaveResult) -> Result[None, StoreError]:
+        match self.db.prefixes_of(tokens):
+            case Err(err):
+                return Err(err)
+            case Ok(prefixes):
+                for prefix, old_id in prefixes:
+                    if old_id != saved.id:
+                        match self._plugin_delete(old_id):
+                            case Err(err):
+                                return Err(err)
+                            case Ok():
+                                pass
+                    match self.db.delete_prefix(prefix):
+                        case Err(err):
+                            return Err(err)
+                        case Ok():
+                            pass
+        return self.db.put(
+            tokens,
+            saved.id,
+            SlotMeta(
+                build_info=self.backend.process.info.build_info,
+                plugin=self.plugin.NAME,
+                effective_size=saved.effective_size,
+            ),
+        )
+
+    def _plugin_restore(self, id: str) -> Result[str | None, PluginFailed]:
+        try:
+            return Ok(self.plugin.restore(id))
+        except Exception as exc:
+            return Err(PluginFailed(self.plugin.NAME, exc))
+
+    def _plugin_save(self, filename: str) -> Result[SaveResult, PluginFailed]:
+        try:
+            return Ok(self.plugin.save(filename))
+        except Exception as exc:
+            return Err(PluginFailed(self.plugin.NAME, exc))
+
+    def _plugin_delete(self, id: str) -> Result[int, PluginFailed]:
+        try:
+            return Ok(self.plugin.delete(id))
+        except Exception as exc:
+            return Err(PluginFailed(self.plugin.NAME, exc))
 
     async def drain_save_requests(self) -> None:
         while True:
@@ -124,32 +200,29 @@ class Store:
             try:
                 if self.save_requests.is_engulfed(request):
                     continue
-                filename = await self.backend.save(request.slot)
-                saved = self.plugin.save(filename)
-                for prefix, old_id in self.db.prefixes_of(request.tokens):
-                    if old_id != saved.id:
-                        self.plugin.delete(old_id)
-                    self.db.delete_prefix(prefix)
-                self.db.put(
-                    request.tokens,
-                    saved.id,
-                    SlotMeta(
-                        build_info=self.backend.process.info.build_info,
-                        plugin=self.plugin.NAME,
-                        effective_size=saved.effective_size,
-                    ),
-                )
+                match await self._handle_save_request(request):
+                    case Ok():
+                        pass
+                    case Err():
+                        # TODO: log save failure
+                        self.backend.slots.update(request.slot, [])
             finally:
                 self.save_requests.task_done()
                 self.backend.slots.release(request.slot)
 
-    async def restore(self, slot: int, tokens: list[int]) -> bool:
+    async def restore(self, slot: int, tokens: list[int]) -> Result[bool, StoreError]:
         found = self.db.find(tokens)
         if found is None:
-            return False
+            return Ok(False)
         plugin_id, _meta = found
-        filename = self.plugin.restore(plugin_id)
-        if filename is None:
-            return False
-        await self.backend.restore(slot, filename)
-        return True
+        match self._plugin_restore(plugin_id):
+            case Err(err):
+                return Err(err)
+            case Ok(filename):
+                if filename is None:
+                    return Ok(False)
+                match await self.backend.restore(slot, filename):
+                    case Err(err):
+                        return Err(err)
+                    case Ok():
+                        return Ok(True)

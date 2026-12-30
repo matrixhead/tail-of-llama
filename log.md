@@ -3262,3 +3262,27 @@
 - **Decision:** `LlamaInterceptor.handle_chat_completions_response()` now treats any response with status outside `200 <= status < 300` like the exception path: clear the slot's tracked tokens (`slots.update(slot, [])`), release the slot immediately, and do not enqueue a save. Upstream status/body are still forwarded unchanged.
 - **Rationale:** `llama-server` errors such as context-overflow 400s never evaluated the request, so saving the slot and mapping it to the requested tokens would store a bogus cache entry and risk the drainer failing (or running with a slot that never processed the request).
 - **Status:** `make check` and `ruff format --check` pass. Uncommitted.
+
+## 2026-12-30 — Error boundary for save drainer and LRU pruner
+
+- **Decision:** converted the store/pruner seams to `Result`: `LlamaApi.save`/`LlamaBackend.save` return `Result[str, BackendError]` (`Unreachable | Rejected`), `Db.put`/`oldest`/`prefixes_of`/`delete_prefix` return `Result[..., DbError]` (`Sqlite`), and plugin `save`/`delete` exceptions are wrapped by `Store` into `Err(PluginFailed(name, exc))`. `Store.drain_save_requests()` and `Store.prune_lru()` match `Err`, clear slot tokens on a failed save or break the current prune pass on a failed step, and continue; logger deliberately omitted with `# TODO: log ...` comments at each failure branch.
+- **Rationale:** a failed background save or prune (backend error, plugin OSError, sqlite error) previously escaped `Store.run()`'s `TaskGroup` and killed the whole proxy even though the user request had succeeded.
+- **Status:** `make check`, `ruff format --check`, and a fake-backend/plugin smoke check confirm the drainer survives backend/plugin failures, clears slot tokens, releases slots, and keeps draining. Uncommitted.
+
+## 2026-12-30 — Store exceptions in error variants instead of parsed fields
+
+- **Decision:** supersedes the field shapes in the previous entry. `Rejected(exc: aiohttp.ClientResponseError)`, `Unreachable(exc: aiohttp.ClientError)`, and `Sqlite(exc: sqlite3.Error)` hold the original exception rather than extracted `status`/`message`/`str(exc)` strings.
+- **Rationale:** explicit request; wrapping the exception preserves its type, fields, and traceback for the edge/logging while the variant class still classifies the failure.
+- **Status:** `make check` and `ruff format --check` pass. Uncommitted.
+
+## 2026-12-30 — Rename Store._persist to _handle_save_request
+
+- **Decision:** renamed `Store._persist` to `Store._handle_save_request` (and its call in `drain_save_requests`).
+- **Rationale:** explicit request; the old name did not say what the method handles.
+- **Status:** `make check` and `ruff format --check` pass. Uncommitted.
+
+## 2026-12-30 — Convert restore seams to Result
+
+- **Decision:** `LlamaApi.restore`/`LlamaBackend.restore` return `Result[None, BackendError]` (`Unreachable | Rejected`) like `save`. `Store.restore` returns `Result[bool, StoreError]` with plugin `restore` exceptions wrapped into `PluginFailed`. `LlamaInterceptor.handle_chat_completions` matches the result and continues on `Err` as a cache miss, with a `# TODO: log restore failure` comment.
+- **Rationale:** explicit request; restore can fail on an unreachable backend or a rejected slot restore and previously raised into the chat request path as a 500 instead of degrading to a cold request.
+- **Status:** `make check` and `ruff format --check` pass. Uncommitted.
