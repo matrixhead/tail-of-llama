@@ -13,7 +13,7 @@ path = "backends/b1-72a780e/llama-server"
 
 [backend.args]
 "-m" = "models/Qwen4-35B-A3B-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
-"-c" = 4096
+"-c" = 32768
 "-np" = 1
 "--jinja" = true
 "--sleep-idle-seconds" = 60

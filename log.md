@@ -3286,3 +3286,9 @@
 - **Decision:** `LlamaApi.restore`/`LlamaBackend.restore` return `Result[None, BackendError]` (`Unreachable | Rejected`) like `save`. `Store.restore` returns `Result[bool, StoreError]` with plugin `restore` exceptions wrapped into `PluginFailed`. `LlamaInterceptor.handle_chat_completions` matches the result and continues on `Err` as a cache miss, with a `# TODO: log restore failure` comment.
 - **Rationale:** explicit request; restore can fail on an unreachable backend or a rejected slot restore and previously raised into the chat request path as a 500 instead of degrading to a cold request.
 - **Status:** `make check` and `ruff format --check` pass. Uncommitted.
+
+## 2026-12-30 — Raise example context size to 32768
+
+- **Decision:** `example/config.toml` and the README config example set `"-c" = 32768` instead of `4096`, matching the local test config.
+- **Rationale:** 4096 was a leftover from the 2026-12-21 smoke test; real agent requests (~6.8k prompt tokens) were rejected with 400 out of the box.
+- **Status:** config-only change. Uncommitted.
