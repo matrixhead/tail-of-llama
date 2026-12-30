@@ -86,7 +86,7 @@ class LlamaInterceptor(Interceptor):
         response: web.StreamResponse | None,
         reporters: dict[type[ResponseReporter[Any]], ResponseReporter[Any]],
     ) -> None:
-        if response is None:
+        if response is None or not 200 <= response.status < 300:
             self.backend.slots.update(intercepted.slot, [])
             self.backend.slots.release(intercepted.slot)
             return

@@ -3256,3 +3256,9 @@
 - **Decision:** removed `PRUNE_INTERVAL_SECONDS` and `MAX_STORE_SIZE_GB` constants from `store.py`. Added config keys `prune_interval_seconds` (default `300.0`) and `max_store_size_gb` (default `7.0`) to `Config`, `DEFAULTS`, `config.load()`, and `totl serve` flags `--prune-interval-seconds` / `--max-store-size-gb`; `App.build()` passes them to `Store`, whose `prune_lru()` uses its instance fields. Updated `example/config.toml` and the README config example.
 - **Rationale:** explicit request; prune scheduling and size limit are deployment settings rather than hard-coded constants.
 - **Status:** `make check` passes; verified default and overridden config values load correctly. Uncommitted.
+
+## 2026-12-30 — Skip saves for non-2xx chat completions
+
+- **Decision:** `LlamaInterceptor.handle_chat_completions_response()` now treats any response with status outside `200 <= status < 300` like the exception path: clear the slot's tracked tokens (`slots.update(slot, [])`), release the slot immediately, and do not enqueue a save. Upstream status/body are still forwarded unchanged.
+- **Rationale:** `llama-server` errors such as context-overflow 400s never evaluated the request, so saving the slot and mapping it to the requested tokens would store a bogus cache entry and risk the drainer failing (or running with a slot that never processed the request).
+- **Status:** `make check` and `ruff format --check` pass. Uncommitted.
